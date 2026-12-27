@@ -113,6 +113,150 @@ html, body {
   margin-bottom: 24px;
 }
 
+.title-card-wide {
+  width: min(580px, 94vw);
+  padding: 26px 28px 22px;
+}
+
+.title-sub {
+  font-size: 13px !important;
+  margin-bottom: 14px !important;
+}
+
+.save-slots-panel {
+  text-align: left;
+  background: rgba(8, 14, 10, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 13px;
+  padding: 12px 13px;
+  margin-bottom: 14px;
+}
+
+.save-slots-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffe08a;
+  margin-bottom: 9px;
+}
+
+.save-slots-count {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.save-slots-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.save-slot-empty {
+  text-align: center;
+  padding: 18px 10px;
+  font-size: 13px;
+  color: var(--text-dim);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+
+.save-slot-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.save-slot-item:hover {
+  border-color: rgba(243, 196, 75, 0.55);
+  background: rgba(243, 196, 75, 0.08);
+}
+
+.save-slot-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.save-slot-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+}
+
+.save-slot-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f6f8f3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.save-slot-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(105, 201, 95, 0.22);
+  border: 1px solid rgba(105, 201, 95, 0.45);
+  color: #a9f59f;
+  white-space: nowrap;
+}
+
+.save-slot-meta {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.save-slot-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.new-slot-form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.new-slot-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(243, 196, 75, 0.48);
+  background: rgba(14, 22, 16, 0.92);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.new-slot-input:focus {
+  border-color: #ffe082;
+  box-shadow: 0 0 0 2px rgba(243, 196, 75, 0.22);
+}
+
 .title-actions {
   display: flex;
   flex-direction: column;
@@ -1958,20 +2102,36 @@ html, body {
 <body>
   <div id="canvas-container"></div>
 
-  <!-- 標題畫面 -->
+  <!-- 標題畫面與多存檔槽選單 -->
   <div id="title-overlay">
-    <div class="title-card">
+    <div class="title-card title-card-wide">
       <div class="title-badge">3D 農機駕駛模擬</div>
       <h1>田野紀元 3D</h1>
-      <p>
-        親自駕駛曳引機與聯合收割機，體驗完整的<br />
-        <strong>耕地 → 播種 → 施肥 → 收割 → 卸糧變賣</strong> 循環。<br />
-        1 號田待翻土，2 號田金黃小麥已成熟，隨時開工！
+      <p class="title-sub">
+        選擇要繼續的農場存檔，或建立全新的存檔開始遊玩！可同時保存多個不同進度的農場。
       </p>
+
+      <div id="save-slots-panel" class="save-slots-panel">
+        <div class="save-slots-head">
+          <span>📁 我的農場存檔</span>
+          <span id="save-slots-count" class="save-slots-count">0 個存檔</span>
+        </div>
+        <div id="save-slots-list" class="save-slots-list"></div>
+
+        <div id="new-slot-form" class="new-slot-form hidden">
+          <input id="new-slot-name" class="new-slot-input" type="text" maxlength="20" placeholder="輸入新農場名稱（例如：挑戰農場）" />
+          <button id="btn-confirm-new-slot" class="btn btn-primary btn-small">建立並開始</button>
+          <button id="btn-cancel-new-slot" class="btn btn-secondary btn-small">取消</button>
+        </div>
+      </div>
+
       <div class="title-actions">
-        <button id="btn-continue" class="btn btn-primary hidden">繼續存檔</button>
-        <button id="btn-start" class="btn btn-primary">開始耕作</button>
-        <button id="btn-new-game" class="btn btn-secondary hidden">重新開始新遊戲</button>
+        <button id="btn-open-new-slot" class="btn btn-primary">＋ 建立新農場存檔</button>
+        <div class="title-legacy-btns hidden">
+          <button id="btn-continue" class="btn btn-primary hidden">繼續存檔</button>
+          <button id="btn-start" class="btn btn-primary">開始耕作</button>
+          <button id="btn-new-game" class="btn btn-secondary hidden">重新開始新遊戲</button>
+        </div>
       </div>
       <div class="title-hint">WASD 駕駛 · Tab 切換農機 · Q 掛接農具 · V 作業開關 · B 商店</div>
     </div>
@@ -2181,10 +2341,11 @@ html, body {
       <div id="shop-list" class="shop-list"></div>
       <div class="shop-footer">
         <div class="shop-utility-btns">
+          <button id="btn-switch-save" class="btn btn-secondary btn-small">切換存檔</button>
           <button id="btn-reset-vehicles" class="btn btn-secondary btn-small">重置載具回院落</button>
-          <button id="btn-reset-save" class="btn btn-danger btn-small">重設存檔並重開</button>
+          <button id="btn-reset-save" class="btn btn-danger btn-small">重設此存檔</button>
         </div>
-        <span style="font-size:12px;color:#b4c0b4">升級後會自動保留位置與車內穀物</span>
+        <span id="shop-slot-label" style="font-size:12px;color:#b4c0b4">升級後會自動保留位置與車內穀物</span>
       </div>
     </div>
   </div>
@@ -17686,16 +17847,163 @@ FS.Seasons = (function () {
 
 </script>
   <script>
-/* 《田野紀元 3D》— localStorage 安全自動存檔模組 */
+/* 《田野紀元 3D》— localStorage 多存檔槽安全自動存檔模組（向下相容舊版單一存檔） */
 window.FS = window.FS || {};
 
 FS.Save = (function () {
-  var key = FS.CONFIG.SAVE_KEY;
+  var baseKey = FS.CONFIG.SAVE_KEY;
   var version = FS.CONFIG.SAVE_VERSION;
+  var INDEX_KEY = 'fieldmaster3d_slots_v1';
+  var ACTIVE_KEY = 'fieldmaster3d_active_slot_v1';
+  var activeSlotId = 'slot_1';
+  var slots = [];
 
-  function hasSave() {
+  function slotKey(id) {
+    return (!id || id === 'slot_1') ? baseKey : (baseKey + '_' + id);
+  }
+
+  function safeReadJson(k) {
     try {
-      var raw = localStorage.getItem(key);
+      var raw = localStorage.getItem(k);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveIndex() {
+    try {
+      localStorage.setItem(INDEX_KEY, JSON.stringify({
+        version: version,
+        slots: slots
+      }));
+      localStorage.setItem(ACTIVE_KEY, activeSlotId || '');
+    } catch (e) {}
+  }
+
+  function loadIndex() {
+    slots = [];
+    var idx = safeReadJson(INDEX_KEY);
+    if (idx && Array.isArray(idx.slots)) {
+      slots = idx.slots.filter(function (s) { return s && s.id; });
+    }
+    try {
+      var savedActive = localStorage.getItem(ACTIVE_KEY);
+      if (savedActive) activeSlotId = savedActive;
+    } catch (e) {}
+
+    // 自動將舊版單一存檔（baseKey）遷移為第一個存檔槽，避免既有進度遺失！
+    if (slots.length === 0) {
+      var legacy = safeReadJson(baseKey);
+      if (legacy && legacy.version === version) {
+        slots.push({
+          id: 'slot_1',
+          name: '我的農場 1',
+          cash: typeof legacy.cash === 'number' ? legacy.cash : FS.CONFIG.STARTING_CASH,
+          day: typeof legacy.day === 'number' ? legacy.day : FS.CONFIG.START_DAY,
+          season: (legacy.season && legacy.season.seasonId) ? legacy.season.seasonId : 'spring',
+          chapterLabel: (legacy.story && legacy.story.completedAll)
+            ? '自由經營'
+            : ('第 ' + (((legacy.story && legacy.story.chapterIdx) || 0) + 1) + ' 章'),
+          savedAt: legacy.savedAt || Date.now(),
+          createdAt: legacy.savedAt || Date.now()
+        });
+        activeSlotId = 'slot_1';
+        saveIndex();
+      }
+    }
+    // 同步清理索引裡不存在或損壞的無效引用（保留剛建立但還沒首次存檔的槽）
+    if (activeSlotId && !findSlot(activeSlotId) && slots.length > 0) {
+      activeSlotId = slots[0].id;
+    }
+  }
+
+  function findSlot(id) {
+    for (var i = 0; i < slots.length; i++) {
+      if (slots[i].id === id) return slots[i];
+    }
+    return null;
+  }
+
+  function nextSlotId() {
+    var num = 1;
+    while (findSlot('slot_' + num)) num++;
+    return 'slot_' + num;
+  }
+
+  function listSlots() {
+    loadIndex();
+    var copy = slots.map(function (s) {
+      return Object.assign({ hasData: hasSave(s.id) }, s);
+    });
+    copy.sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); });
+    return copy;
+  }
+
+  function createSlot(name) {
+    loadIndex();
+    var id = nextSlotId();
+    var num = id.replace('slot_', '');
+    var cleanName = String(name || '').trim().slice(0, 20) || ('我的農場 ' + num);
+    var now = Date.now();
+    var meta = {
+      id: id,
+      name: cleanName,
+      cash: FS.CONFIG.STARTING_CASH,
+      day: FS.CONFIG.START_DAY,
+      season: 'spring',
+      chapterLabel: '第 1 章',
+      savedAt: now,
+      createdAt: now
+    };
+    slots.push(meta);
+    activeSlotId = id;
+    saveIndex();
+    return Object.assign({}, meta);
+  }
+
+  function renameSlot(id, newName) {
+    loadIndex();
+    var s = findSlot(id);
+    if (!s) return false;
+    var clean = String(newName || '').trim().slice(0, 20);
+    if (!clean) return false;
+    s.name = clean;
+    saveIndex();
+    return true;
+  }
+
+  function deleteSlot(id) {
+    loadIndex();
+    try { localStorage.removeItem(slotKey(id)); } catch (e) {}
+    slots = slots.filter(function (s) { return s.id !== id; });
+    if (activeSlotId === id) {
+      activeSlotId = slots.length > 0 ? slots[0].id : 'slot_1';
+    }
+    saveIndex();
+    return true;
+  }
+
+  function setActiveSlot(id) {
+    activeSlotId = id || 'slot_1';
+    try { localStorage.setItem(ACTIVE_KEY, activeSlotId); } catch (e) {}
+    return activeSlotId;
+  }
+
+  function getActiveSlotId() {
+    return activeSlotId || 'slot_1';
+  }
+
+  function getActiveSlotMeta() {
+    loadIndex();
+    return findSlot(activeSlotId);
+  }
+
+  function hasSave(slotId) {
+    var k = slotKey(slotId || activeSlotId);
+    try {
+      var raw = localStorage.getItem(k);
       if (!raw) return false;
       var parsed = JSON.parse(raw);
       return !!(parsed && parsed.version === version);
@@ -17704,9 +18012,18 @@ FS.Save = (function () {
     }
   }
 
-  function load() {
+  function hasAnySave() {
+    var list = listSlots();
+    for (var i = 0; i < list.length; i++) {
+      if (hasSave(list[i].id)) return true;
+    }
+    return false;
+  }
+
+  function load(slotId) {
+    var k = slotKey(slotId || activeSlotId);
     try {
-      var raw = localStorage.getItem(key);
+      var raw = localStorage.getItem(k);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || parsed.version !== version) return null;
@@ -17716,24 +18033,61 @@ FS.Save = (function () {
     }
   }
 
-  function save(payload) {
+  function save(payload, slotId) {
+    var id = slotId || activeSlotId || 'slot_1';
     try {
-      var data = Object.assign({ version: version, savedAt: Date.now() }, payload);
-      localStorage.setItem(key, JSON.stringify(data));
+      var now = Date.now();
+      var data = Object.assign({ version: version, savedAt: now, slotId: id }, payload);
+      localStorage.setItem(slotKey(id), JSON.stringify(data));
+
+      // 更新對應存檔槽摘要資訊（若尚無索引記錄則自動建立）
+      loadIndex();
+      var meta = findSlot(id);
+      if (!meta) {
+        meta = {
+          id: id,
+          name: '我的農場 ' + id.replace('slot_', ''),
+          createdAt: now
+        };
+        slots.push(meta);
+      }
+      meta.cash = typeof payload.cash === 'number' ? payload.cash : meta.cash;
+      meta.day = typeof payload.day === 'number' ? payload.day : meta.day;
+      meta.season = (payload.season && payload.season.seasonId) ? payload.season.seasonId : (meta.season || 'spring');
+      meta.chapterLabel = (payload.story && payload.story.completedAll)
+        ? '自由經營'
+        : ('第 ' + (((payload.story && payload.story.chapterIdx) || 0) + 1) + ' 章');
+      meta.savedAt = now;
+      activeSlotId = id;
+      saveIndex();
       return true;
     } catch (e) {
       return false;
     }
   }
 
-  function clear() {
+  function clear(slotId) {
+    var id = slotId || activeSlotId || 'slot_1';
     try {
-      localStorage.removeItem(key);
+      localStorage.removeItem(slotKey(id));
     } catch (e) {}
+    if (slotId) {
+      deleteSlot(id);
+    }
   }
 
+  loadIndex();
+
   return {
+    listSlots: listSlots,
+    createSlot: createSlot,
+    renameSlot: renameSlot,
+    deleteSlot: deleteSlot,
+    setActiveSlot: setActiveSlot,
+    getActiveSlotId: getActiveSlotId,
+    getActiveSlotMeta: getActiveSlotMeta,
     hasSave: hasSave,
+    hasAnySave: hasAnySave,
     load: load,
     save: save,
     clear: clear
@@ -17759,6 +18113,15 @@ FS.HUD = (function () {
       btnContinue: $('btn-continue'),
       btnStart: $('btn-start'),
       btnNewGame: $('btn-new-game'),
+      saveSlotsList: $('save-slots-list'),
+      saveSlotsCount: $('save-slots-count'),
+      btnOpenNewSlot: $('btn-open-new-slot'),
+      newSlotForm: $('new-slot-form'),
+      newSlotName: $('new-slot-name'),
+      btnConfirmNewSlot: $('btn-confirm-new-slot'),
+      btnCancelNewSlot: $('btn-cancel-new-slot'),
+      btnSwitchSave: $('btn-switch-save'),
+      shopSlotLabel: $('shop-slot-label'),
       hud: $('hud'),
       cash: $('hud-cash'),
       clock: $('hud-clock'),
@@ -17898,15 +18261,61 @@ FS.HUD = (function () {
       orderReward: $('order-reward')
     };
 
-    els.btnStart.addEventListener('click', function () {
-      if (callbacks.onStartNew) callbacks.onStartNew();
-    });
-    els.btnContinue.addEventListener('click', function () {
-      if (callbacks.onContinue) callbacks.onContinue();
-    });
-    els.btnNewGame.addEventListener('click', function () {
-      if (callbacks.onStartNew) callbacks.onStartNew(true);
-    });
+    if (els.btnStart) {
+      els.btnStart.addEventListener('click', function () {
+        if (callbacks.onStartNew) callbacks.onStartNew();
+      });
+    }
+    if (els.btnContinue) {
+      els.btnContinue.addEventListener('click', function () {
+        if (callbacks.onContinue) callbacks.onContinue();
+      });
+    }
+    if (els.btnNewGame) {
+      els.btnNewGame.addEventListener('click', function () {
+        if (callbacks.onStartNew) callbacks.onStartNew(true);
+      });
+    }
+    if (els.btnOpenNewSlot) {
+      els.btnOpenNewSlot.addEventListener('click', function () {
+        if (!els.newSlotForm) return;
+        els.newSlotForm.classList.remove('hidden');
+        els.btnOpenNewSlot.classList.add('hidden');
+        if (els.newSlotName) {
+          var count = (els.saveSlotsList ? els.saveSlotsList.querySelectorAll('.save-slot-item').length : 0) + 1;
+          els.newSlotName.value = '我的農場 ' + count;
+          els.newSlotName.focus();
+          els.newSlotName.select();
+        }
+      });
+    }
+    if (els.btnCancelNewSlot) {
+      els.btnCancelNewSlot.addEventListener('click', function () {
+        if (els.newSlotForm) els.newSlotForm.classList.add('hidden');
+        if (els.btnOpenNewSlot) els.btnOpenNewSlot.classList.remove('hidden');
+      });
+    }
+    function submitNewSlot() {
+      var name = els.newSlotName ? els.newSlotName.value.trim() : '';
+      if (els.newSlotForm) els.newSlotForm.classList.add('hidden');
+      if (els.btnOpenNewSlot) els.btnOpenNewSlot.classList.remove('hidden');
+      if (callbacks.onCreateSlot) callbacks.onCreateSlot(name);
+    }
+    if (els.btnConfirmNewSlot) els.btnConfirmNewSlot.addEventListener('click', submitNewSlot);
+    if (els.newSlotName) {
+      els.newSlotName.addEventListener('keydown', function (e) {
+        if (e.code === 'Enter') { e.preventDefault(); submitNewSlot(); }
+        else if (e.code === 'Escape') {
+          if (els.newSlotForm) els.newSlotForm.classList.add('hidden');
+          if (els.btnOpenNewSlot) els.btnOpenNewSlot.classList.remove('hidden');
+        }
+      });
+    }
+    if (els.btnSwitchSave) {
+      els.btnSwitchSave.addEventListener('click', function () {
+        if (callbacks.onSwitchSave) callbacks.onSwitchSave();
+      });
+    }
     els.btnTimeSpeed.addEventListener('click', function () {
       if (callbacks.onCycleTimeSpeed) callbacks.onCycleTimeSpeed();
     });
@@ -18109,17 +18518,114 @@ FS.HUD = (function () {
     }
   }
 
-  function showTitle(hasSave) {
+  var SEASON_LABELS = { spring: '🌸春天', summer: '☀️夏天', autumn: '🍁秋天', winter: '❄️冬天' };
+
+  function formatSavedTime(ts) {
+    if (!ts) return '';
+    try {
+      var d = new Date(ts);
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var dd = String(d.getDate()).padStart(2, '0');
+      var hh = String(d.getHours()).padStart(2, '0');
+      var mi = String(d.getMinutes()).padStart(2, '0');
+      return mm + '/' + dd + ' ' + hh + ':' + mi;
+    } catch (e) { return ''; }
+  }
+
+  function renderSaveSlots(slotList) {
+    if (!els.saveSlotsList) return;
+    var list = Array.isArray(slotList) ? slotList : [];
+    if (els.saveSlotsCount) {
+      els.saveSlotsCount.textContent = list.length + ' 個存檔';
+    }
+    els.saveSlotsList.innerHTML = '';
+    if (list.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'save-slot-empty';
+      empty.textContent = '目前還沒有任何存檔，點擊下方「＋ 建立新農場存檔」開始你的第一個農場吧！';
+      els.saveSlotsList.appendChild(empty);
+      return;
+    }
+    for (var i = 0; i < list.length; i++) {
+      (function (slot) {
+        var row = document.createElement('div');
+        row.className = 'save-slot-item';
+
+        var info = document.createElement('div');
+        info.className = 'save-slot-info';
+        var nRow = document.createElement('div');
+        nRow.className = 'save-slot-name-row';
+        var nm = document.createElement('span');
+        nm.className = 'save-slot-name';
+        nm.textContent = '🌾 ' + slot.name;
+        var badge = document.createElement('span');
+        badge.className = 'save-slot-badge';
+        badge.textContent = slot.chapterLabel || '第 1 章';
+        nRow.appendChild(nm);
+        nRow.appendChild(badge);
+
+        var meta = document.createElement('div');
+        meta.className = 'save-slot-meta';
+        var seasonTxt = SEASON_LABELS[slot.season] || '🌸春天';
+        meta.textContent = '第 ' + (slot.day || 1) + ' 天 · ' + FS.math.formatMoney(slot.cash || 0) + ' · ' + seasonTxt + (slot.savedAt ? (' · ' + formatSavedTime(slot.savedAt)) : '');
+        info.appendChild(nRow);
+        info.appendChild(meta);
+
+        var acts = document.createElement('div');
+        acts.className = 'save-slot-actions';
+
+        var btnPlay = document.createElement('button');
+        btnPlay.className = 'btn btn-primary btn-small';
+        btnPlay.textContent = '繼續';
+        btnPlay.addEventListener('click', function () {
+          if (callbacks.onLoadSlot) callbacks.onLoadSlot(slot.id);
+        });
+
+        var btnRename = document.createElement('button');
+        btnRename.className = 'btn btn-secondary btn-small';
+        btnRename.textContent = '改名';
+        btnRename.addEventListener('click', function () {
+          var next = prompt('輸入新的農場存檔名稱：', slot.name);
+          if (next && next.trim() && callbacks.onRenameSlot) {
+            callbacks.onRenameSlot(slot.id, next.trim());
+          }
+        });
+
+        var btnDel = document.createElement('button');
+        btnDel.className = 'btn btn-danger btn-small';
+        btnDel.textContent = '刪除';
+        btnDel.addEventListener('click', function () {
+          if (confirm('確定要永久刪除存檔「' + slot.name + '」嗎？')) {
+            if (callbacks.onDeleteSlot) callbacks.onDeleteSlot(slot.id);
+          }
+        });
+
+        acts.appendChild(btnPlay);
+        acts.appendChild(btnRename);
+        acts.appendChild(btnDel);
+
+        row.appendChild(info);
+        row.appendChild(acts);
+        els.saveSlotsList.appendChild(row);
+      })(list[i]);
+    }
+  }
+
+  function showTitle(slotListOrHasSave) {
     els.titleOverlay.classList.remove('hidden');
     els.hud.classList.add('hidden');
-    if (hasSave) {
-      els.btnContinue.classList.remove('hidden');
-      els.btnNewGame.classList.remove('hidden');
-      els.btnStart.classList.add('hidden');
+    if (els.newSlotForm) els.newSlotForm.classList.add('hidden');
+    if (els.btnOpenNewSlot) els.btnOpenNewSlot.classList.remove('hidden');
+    if (Array.isArray(slotListOrHasSave)) {
+      renderSaveSlots(slotListOrHasSave);
     } else {
-      els.btnContinue.classList.add('hidden');
-      els.btnNewGame.classList.add('hidden');
-      els.btnStart.classList.remove('hidden');
+      renderSaveSlots([]);
+    }
+  }
+
+  function setShopSlotLabel(name) {
+    if (els.shopSlotLabel) {
+      els.shopSlotLabel.textContent = name ? ('目前存檔：' + name + '（自動存檔中）') : '升級後會自動保留位置與車內穀物';
     }
   }
 
@@ -19416,6 +19922,8 @@ FS.HUD = (function () {
   return {
     init: init,
     showTitle: showTitle,
+    renderSaveSlots: renderSaveSlots,
+    setShopSlotLabel: setShopSlotLabel,
     hideTitle: hideTitle,
     updateTopBar: updateTopBar,
     updateFieldProgress: updateFieldProgress,
@@ -21352,6 +21860,27 @@ FS.HUD = (function () {
       assert('AI auto-drive detours completely around fishing pond water',
         pondRes.ok && !hitWater && pondDistEnd < 7.5,
         'wps=' + (pondRes.waypoints || 0) + ' minEll=' + minPondEll.toFixed(2) + ' endDist=' + pondDistEnd.toFixed(1) + 'm');
+      // 30) 多存檔槽建立、獨立讀寫、改名與刪除測試
+      var sA = FS.Save.createSlot('測試農場 A');
+      FS.Save.save({ cash: 1111, day: 2 }, sA.id);
+      var sB = FS.Save.createSlot('測試農場 B');
+      FS.Save.save({ cash: 9999, day: 7 }, sB.id);
+      var renamedOk = FS.Save.renameSlot(sA.id, '改名農場 A');
+      var loadA = FS.Save.load(sA.id);
+      var loadB = FS.Save.load(sB.id);
+      var listNow = FS.Save.listSlots();
+      var foundRenamed = listNow.some(function (s) { return s.id === sA.id && s.name === '改名農場 A'; });
+      FS.Save.deleteSlot(sA.id);
+      FS.Save.deleteSlot(sB.id);
+      FS.Save.setActiveSlot('slot_1');
+      var multiOk = sA.id !== sB.id &&
+                    loadA && loadA.cash === 1111 && loadA.day === 2 &&
+                    loadB && loadB.cash === 9999 && loadB.day === 7 &&
+                    renamedOk && foundRenamed &&
+                    !FS.Save.hasSave(sA.id) && !FS.Save.hasSave(sB.id);
+      assert('Multi-save slots create, isolate data, rename, and delete cleanly',
+        multiOk,
+        'A=' + sA.id + ' B=' + sB.id);
       vehicles.upgrades.turbo_flame = false;
       vehicles.upgrades.nitro_system = false;
       vehicles.nitroActive = false;
@@ -21374,6 +21903,51 @@ FS.HUD = (function () {
 
     FS.HUD.init({
       onStartNew: function (clear) { startNewGame(clear); },
+      onCreateSlot: function (name) {
+        var slot = FS.Save.createSlot(name);
+        FS.HUD.setShopSlotLabel(slot.name);
+        startNewGame(false);
+        FS.HUD.toast('已建立新存檔「' + slot.name + '」', 'success');
+      },
+      onLoadSlot: function (slotId) {
+        FS.Save.setActiveSlot(slotId);
+        var meta = FS.Save.getActiveSlotMeta();
+        if (loadGame()) {
+          state.started = true;
+          FS.Audio.unlock();
+          FS.HUD.setShopSlotLabel(meta ? meta.name : '');
+          FS.HUD.hideTitle();
+          triggerPendingStoryIntro();
+          FS.HUD.toast('已載入存檔「' + (meta ? meta.name : slotId) + '」', 'success');
+        } else {
+          FS.HUD.setShopSlotLabel(meta ? meta.name : '');
+          startNewGame(false);
+          FS.HUD.toast('存檔尚無進度，已開啟全新農場「' + (meta ? meta.name : slotId) + '」');
+        }
+      },
+      onRenameSlot: function (slotId, newName) {
+        if (FS.Save.renameSlot(slotId, newName)) {
+          FS.HUD.renderSaveSlots(FS.Save.listSlots());
+          FS.HUD.toast('已重新命名為「' + newName + '」', 'success');
+        }
+      },
+      onDeleteSlot: function (slotId) {
+        FS.Save.deleteSlot(slotId);
+        FS.HUD.renderSaveSlots(FS.Save.listSlots());
+        FS.HUD.toast('已刪除存檔', 'warn');
+      },
+      onSwitchSave: function () {
+        saveGame();
+        if (aiWorker) aiWorker.stopAll(vehicles);
+        state.started = false;
+        FS.HUD.closeShop();
+        FS.HUD.closeWorkshop();
+        FS.HUD.closeFishingPanel();
+        FS.HUD.closeStoryLog();
+        FS.HUD.closeSettings();
+        FS.HUD.closeMap();
+        FS.HUD.showTitle(FS.Save.listSlots());
+      },
       onContinue: function () {
         if (loadGame()) {
           state.started = true;
@@ -21797,7 +22371,15 @@ FS.HUD = (function () {
       return;
     }
 
-    FS.HUD.showTitle(FS.Save.hasSave());
+    if (window.location.search.indexOf('demoslots=1') !== -1) {
+      FS.HUD.showTitle([
+        { id: 'slot_1', name: '我的快樂農場', cash: 10024500, day: 5, season: 'autumn', chapterLabel: '第 2 章', savedAt: Date.now() - 120000 },
+        { id: 'slot_2', name: '挑戰極速農莊', cash: 4280, day: 12, season: 'winter', chapterLabel: '自由經營', savedAt: Date.now() - 86400000 }
+      ]);
+      requestAnimationFrame(tick);
+      return;
+    }
+    FS.HUD.showTitle(FS.Save.listSlots());
     requestAnimationFrame(tick);
   });
 })();
