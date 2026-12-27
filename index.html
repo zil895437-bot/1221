@@ -373,6 +373,33 @@ html, body {
   align-items: center;
 }
 
+.minimap-wrap {
+  position: relative;
+  border-radius: 8px;
+  cursor: zoom-in;
+  overflow: hidden;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.minimap-wrap:hover {
+  box-shadow: 0 0 0 2px rgba(102, 247, 224, 0.78);
+}
+
+.minimap-zoom-tag {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(12, 22, 15, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #eaf7ee;
+  font-size: 9.5px;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
 #minimap-canvas {
   width: 168px;
   height: 168px;
@@ -1814,6 +1841,118 @@ html, body {
   color: #c8ebc4;
 }
 
+/* ===== 放大互動農場大地圖彈窗 ===== */
+#map-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 9, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 44;
+  backdrop-filter: blur(5px);
+}
+
+.map-card {
+  width: min(650px, 95vw);
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-gps-status {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(62, 242, 214, 0.14);
+  border: 1px solid rgba(62, 242, 214, 0.48);
+  color: #96fff0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-poi-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.map-poi-chip {
+  appearance: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #eef5ec;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.map-poi-chip:hover {
+  background: rgba(62, 242, 214, 0.2);
+  border-color: rgba(62, 242, 214, 0.65);
+  color: #b8fff5;
+}
+
+.big-map-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#big-map-canvas {
+  width: min(500px, 76vw, 58vh);
+  height: min(500px, 76vw, 58vh);
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: #2f4329;
+  cursor: crosshair;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  display: block;
+}
+
+.map-hover-hint {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b9e8df;
+  min-height: 18px;
+}
+
+.map-footer-tip {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.map-ai-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(62, 242, 214, 0.14);
+  border: 1px solid rgba(62, 242, 214, 0.45);
+  color: #b4fff4;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+}
+
+.map-ai-toggle input {
+  accent-color: #3ef2d6;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
 </style>
 </head>
 <body>
@@ -1898,9 +2037,12 @@ html, body {
       <div id="field-sub" class="field-sub">1 號田待耕 · 2 號田小麥成熟可收割</div>
     </div>
 
-    <!-- 右上：小地圖 -->
+    <!-- 右上：小地圖（點擊放大導航） -->
     <div id="hud-top-right" class="glass-panel">
-      <canvas id="minimap-canvas" width="210" height="210"></canvas>
+      <div id="minimap-wrap" class="minimap-wrap interactive" title="點擊放大地圖並點選位置導航">
+        <canvas id="minimap-canvas" width="210" height="210"></canvas>
+        <span class="minimap-zoom-tag">🔍 放大</span>
+      </div>
       <div class="minimap-legend">
         <span><i style="color:#f0c03e">■</i>成熟</span>
         <span><i style="color:#63c75a">■</i>生長</span>
@@ -2205,6 +2347,31 @@ html, body {
       <div class="shop-footer">
         <button id="btn-reset-volumes" class="btn btn-secondary btn-small">恢復預設音量 (100%)</button>
         <button id="btn-done-settings" class="btn btn-primary btn-small">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 放大互動農場大地圖彈窗（點擊任意位置導航） -->
+  <div id="map-modal" class="hidden">
+    <div class="shop-card map-card">
+      <div class="shop-header">
+        <h2>🗺️ 農場互動大地圖</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="map-gps-status" class="map-gps-status">導航中：—</span>
+          <button id="btn-close-map" class="btn btn-secondary btn-small">關閉</button>
+        </div>
+      </div>
+      <div id="map-poi-bar" class="map-poi-bar"></div>
+      <div class="big-map-stage">
+        <canvas id="big-map-canvas" width="600" height="600"></canvas>
+      </div>
+      <div id="map-hover-hint" class="map-hover-hint">點選地圖設定 GPS 導航點，回到畫面後按 X 或點「🤖 AI 前往」再出發！</div>
+      <div class="shop-footer" style="flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="btn-stop-map-ai" class="btn btn-danger btn-small hidden">⏹ 停止 AI</button>
+          <button id="btn-clear-waypoint" class="btn btn-secondary btn-small">恢復自動故事導航</button>
+        </div>
+        <span class="map-footer-tip">回畫面按 X / 點 AI 按鈕出發 · Esc 關閉</span>
       </div>
     </div>
   </div>
@@ -13759,11 +13926,11 @@ FS.Fishing = (function () {
 
     this.scene.add(this.group);
 
-    // 10) 池塘水域防穿模碰撞箱（保留中間整條木棧道可自由走上橋頭！）
+    // 10) 池塘水域防穿模碰撞箱（保留中間整條木棧道可自由走上橋頭，並封住兩側岸邊縫隙！）
     if (colliders) {
-      colliders.push({ type: 'box', x: POND.x, z: POND.z + 2.8, halfW: POND.rx - 1.5, halfD: 4.8 });
-      colliders.push({ type: 'box', x: POND.x - 6.6, z: POND.z - 5.2, halfW: 3.8, halfD: 2.4 });
-      colliders.push({ type: 'box', x: POND.x + 6.6, z: POND.z - 5.2, halfW: 3.8, halfD: 2.4 });
+      colliders.push({ type: 'box', x: POND.x, z: POND.z + 2.8, halfW: POND.rx - 1.2, halfD: 5.0 });
+      colliders.push({ type: 'box', x: POND.x - 6.8, z: POND.z - 5.05, halfW: 4.0, halfD: 2.85 });
+      colliders.push({ type: 'box', x: POND.x + 6.8, z: POND.z - 5.05, halfW: 4.0, halfD: 2.85 });
     }
   };
 
@@ -14807,6 +14974,7 @@ FS.AIWorker = (function () {
     this.scene = null;
     this.jobs = { tractor: null, combine: null };
     this.badges = { tractor: null, combine: null };
+    this.gotoBadges = { tractor: null, combine: null };
     this.wageAccum = 0;
     this.time = 0;
   }
@@ -14815,8 +14983,12 @@ FS.AIWorker = (function () {
     this.scene = scene;
     this.badges.tractor = makeBadgeSprite('🤖 AI 作業中');
     this.badges.combine = makeBadgeSprite('🤖 AI 收割中');
+    this.gotoBadges.tractor = makeBadgeSprite('🤖 AI 導航中');
+    this.gotoBadges.combine = makeBadgeSprite('🤖 AI 導航中');
     scene.add(this.badges.tractor);
     scene.add(this.badges.combine);
+    scene.add(this.gotoBadges.tractor);
+    scene.add(this.gotoBadges.combine);
   };
 
   AIWorker.prototype._getWorkInfo = function (vehId, vehicles) {
@@ -14990,6 +15162,233 @@ FS.AIWorker = (function () {
     return lanes;
   };
 
+  // ===== 網格 A* 避障導航路徑規劃（優先走泥土道路，自動繞開穀倉、池塘與建築！） =====
+  var NAV_GRID_MIN = -104;
+  var NAV_CELL = 4;
+  var NAV_N = 53; // (-104 .. +104)
+
+  function isPointBlocked(wx, wz, colliders, pad) {
+    // 明確阻擋整個翡翠釣魚池水面（橢圓），確保 AI 絕對不會開過魚塘中間！
+    if (FS.Fishing && FS.Fishing.POND) {
+      var pd = FS.Fishing.POND;
+      var erx = pd.rx + pad;
+      var erz = pd.rz + pad;
+      var pdx = (wx - pd.x) / erx;
+      var pdz = (wz - pd.z) / erz;
+      if (pdx * pdx + pdz * pdz < 1.0) return true;
+    }
+    if (!colliders) return false;
+    for (var i = 0; i < colliders.length; i++) {
+      var c = colliders[i];
+      if (!c) continue;
+      if (c.type === 'circle') {
+        var r = (c.radius !== undefined ? c.radius : (c.r || 0.8)) + pad;
+        if (Math.hypot(wx - c.x, wz - c.z) < r) return true;
+      } else if (c.type === 'box') {
+        if (Math.abs(wx - c.x) < c.halfW + pad && Math.abs(wz - c.z) < c.halfD + pad) return true;
+      } else if (c.minX !== undefined) {
+        if (wx > c.minX - pad && wx < c.maxX + pad && wz > c.minZ - pad && wz < c.maxZ + pad) return true;
+      }
+    }
+    return false;
+  }
+
+  function hasClearSegment(ax, az, bx, bz, colliders, pad) {
+    var dist = Math.hypot(bx - ax, bz - az);
+    var steps = Math.max(2, Math.ceil(dist / 1.5));
+    for (var s = 1; s < steps; s++) {
+      var t = s / steps;
+      if (isPointBlocked(ax + (bx - ax) * t, az + (bz - az) * t, colliders, pad)) return false;
+    }
+    return true;
+  }
+
+  function isOnRoad(wx, wz) {
+    if (Math.abs(wz - 22) <= 4.8 && wx >= -68 && wx <= 68) return true;
+    if (Math.abs(wz + 24) <= 4.8 && wx >= -62 && wx <= 62) return true;
+    if (Math.abs(wx + 24) <= 4.8 && wz >= -27 && wz <= 74) return true;
+    if (Math.abs(wx - 26) <= 4.8 && wz >= -27 && wz <= 74) return true;
+    if (Math.abs(wz + 2) <= 4.8 && wx >= 23 && wx <= 61) return true;
+    if (Math.abs(wz + 2) <= 4.8 && wx >= -55 && wx <= -21) return true;
+    return false;
+  }
+
+  function findNearestFreeCell(gx, gz, blocked) {
+    var bestX = gx, bestZ = gz;
+    var bestD = Infinity;
+    for (var rad = 0; rad <= 10; rad++) {
+      for (var dz = -rad; dz <= rad; dz++) {
+        for (var dx = -rad; dx <= rad; dx++) {
+          var nx = gx + dx, nz = gz + dz;
+          if (nx < 0 || nx >= NAV_N || nz < 0 || nz >= NAV_N) continue;
+          if (blocked[nz * NAV_N + nx]) continue;
+          var d = dx * dx + dz * dz;
+          if (d < bestD) { bestD = d; bestX = nx; bestZ = nz; }
+        }
+      }
+      if (bestD < Infinity) break;
+    }
+    return { x: bestX, z: bestZ };
+  }
+
+  function buildGotoRoute(sx, sz, tx, tz, colliders, pad) {
+    var clStartX = Math.max(NAV_GRID_MIN, Math.min(NAV_GRID_MIN + (NAV_N - 1) * NAV_CELL, sx));
+    var clStartZ = Math.max(NAV_GRID_MIN, Math.min(NAV_GRID_MIN + (NAV_N - 1) * NAV_CELL, sz));
+    var clGoalX = Math.max(NAV_GRID_MIN, Math.min(NAV_GRID_MIN + (NAV_N - 1) * NAV_CELL, tx));
+    var clGoalZ = Math.max(NAV_GRID_MIN, Math.min(NAV_GRID_MIN + (NAV_N - 1) * NAV_CELL, tz));
+
+    var sGX = Math.round((clStartX - NAV_GRID_MIN) / NAV_CELL);
+    var sGZ = Math.round((clStartZ - NAV_GRID_MIN) / NAV_CELL);
+    var gGX = Math.round((clGoalX - NAV_GRID_MIN) / NAV_CELL);
+    var gGZ = Math.round((clGoalZ - NAV_GRID_MIN) / NAV_CELL);
+
+    var blocked = new Uint8Array(NAV_N * NAV_N);
+    for (var gz = 0; gz < NAV_N; gz++) {
+      var wz = NAV_GRID_MIN + gz * NAV_CELL;
+      for (var gx = 0; gx < NAV_N; gx++) {
+        var wx = NAV_GRID_MIN + gx * NAV_CELL;
+        if (isPointBlocked(wx, wz, colliders, pad)) {
+          blocked[gz * NAV_N + gx] = 1;
+        }
+      }
+    }
+
+    // 允許起點與終點脫離貼牆範圍
+    blocked[sGZ * NAV_N + sGX] = 0;
+    var goalFree = findNearestFreeCell(gGX, gGZ, blocked);
+    gGX = goalFree.x;
+    gGZ = goalFree.z;
+
+    var total = NAV_N * NAV_N;
+    var gScore = new Float32Array(total);
+    var fScore = new Float32Array(total);
+    var cameFrom = new Int32Array(total);
+    var closed = new Uint8Array(total);
+    var inOpen = new Uint8Array(total);
+    for (var ii = 0; ii < total; ii++) { gScore[ii] = 1e9; fScore[ii] = 1e9; cameFrom[ii] = -1; }
+
+    var startIdx = sGZ * NAV_N + sGX;
+    var goalIdx = gGZ * NAV_N + gGX;
+    gScore[startIdx] = 0;
+    fScore[startIdx] = Math.hypot(gGX - sGX, gGZ - sGZ) * 0.65;
+
+    var open = [startIdx];
+    inOpen[startIdx] = 1;
+    var dirs = [
+      [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+      [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]
+    ];
+
+    var found = false;
+    var iters = 0;
+    while (open.length > 0 && iters++ < 5000) {
+      var bestPos = 0;
+      var bestF = fScore[open[0]];
+      for (var k = 1; k < open.length; k++) {
+        var fk = fScore[open[k]];
+        if (fk < bestF) { bestF = fk; bestPos = k; }
+      }
+      var cur = open[bestPos];
+      open[bestPos] = open[open.length - 1];
+      open.pop();
+      inOpen[cur] = 0;
+      if (cur === goalIdx) { found = true; break; }
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+
+      var cx = cur % NAV_N;
+      var cz = (cur - cx) / NAV_N;
+      for (var d = 0; d < dirs.length; d++) {
+        var nx = cx + dirs[d][0];
+        var nz = cz + dirs[d][1];
+        if (nx < 0 || nx >= NAV_N || nz < 0 || nz >= NAV_N) continue;
+        var nIdx = nz * NAV_N + nx;
+        if (closed[nIdx] || blocked[nIdx]) continue;
+        // 避免斜角切過牆角
+        if (dirs[d][0] !== 0 && dirs[d][1] !== 0) {
+          if (blocked[cz * NAV_N + nx] || blocked[nz * NAV_N + cx]) continue;
+        }
+        var nwx = NAV_GRID_MIN + nx * NAV_CELL;
+        var nwz = NAV_GRID_MIN + nz * NAV_CELL;
+        var costMult = isOnRoad(nwx, nwz) ? 0.62 : 1.0;
+        var tentative = gScore[cur] + dirs[d][2] * costMult;
+        if (tentative < gScore[nIdx]) {
+          cameFrom[nIdx] = cur;
+          gScore[nIdx] = tentative;
+          fScore[nIdx] = tentative + Math.hypot(gGX - nx, gGZ - nz) * 0.62;
+          if (!inOpen[nIdx]) {
+            open.push(nIdx);
+            inOpen[nIdx] = 1;
+          }
+        }
+      }
+    }
+
+    if (!found) {
+      return [{ x: tx, z: tz }];
+    }
+
+    var raw = [];
+    var trace = goalIdx;
+    while (trace !== -1 && trace !== startIdx) {
+      var rx = trace % NAV_N;
+      var rz = (trace - rx) / NAV_N;
+      raw.push({ x: NAV_GRID_MIN + rx * NAV_CELL, z: NAV_GRID_MIN + rz * NAV_CELL });
+      trace = cameFrom[trace];
+    }
+    raw.reverse();
+    if (raw.length === 0) return [{ x: tx, z: tz }];
+
+    // 保留所有避障轉折點，只有確定直線無障礙時才抽稀，確保絕不切角穿過魚塘或牆壁！
+    var smooth = [raw[0]];
+    for (var r = 1; r < raw.length - 1; r++) {
+      var prev = smooth[smooth.length - 1];
+      var next = raw[r + 1];
+      if (!hasClearSegment(prev.x, prev.z, next.x, next.z, colliders, pad * 0.92)) {
+        smooth.push(raw[r]);
+      } else if (Math.hypot(next.x - prev.x, next.z - prev.z) > 22) {
+        smooth.push(raw[r]);
+      }
+    }
+    if (raw.length > 1) smooth.push(raw[raw.length - 1]);
+    return smooth;
+  }
+
+  AIWorker.prototype.startDriveTo = function (vehId, vehicles, targetX, targetZ, label, colliders) {
+    var veh = vehId === 'combine' ? vehicles.combine : vehicles.tractor;
+    if (!veh) return { ok: false, msg: '找不到可駕駛的載具' };
+    if (veh.fuel <= 0.05) {
+      return { ok: false, msg: veh.name + ' 沒油了！請先補充柴油 (R)' };
+    }
+    var pad = vehId === 'combine' ? 2.5 : 2.1;
+    var route = buildGotoRoute(veh.x, veh.z, targetX, targetZ, colliders, pad);
+    var cruiseSpd = vehId === 'combine' ? 9.5 : 14.5;
+    var destName = label || ('座標 (' + Math.round(targetX) + ', ' + Math.round(targetZ) + ')');
+
+    if (vehId === 'combine') veh.headerActive = false;
+    else if (veh.attachedId && vehicles.implements[veh.attachedId]) {
+      vehicles.implements[veh.attachedId].active = false;
+    }
+
+    this.jobs[vehId] = {
+      kind: 'goto',
+      vehId: vehId,
+      fieldName: destName,
+      targetX: targetX,
+      targetZ: targetZ,
+      route: route,
+      wpIdx: 0,
+      speed: cruiseSpd,
+      startDist: Math.max(1, Math.hypot(targetX - veh.x, targetZ - veh.z)),
+      pausedReason: ''
+    };
+    return {
+      ok: true,
+      waypoints: route.length,
+      msg: '🤖 AI 正在駕駛「' + veh.name + '」前往「' + destName + '」（按 WASD 或 X 可隨時接管）'
+    };
+  };
+
   AIWorker.prototype.start = function (vehId, vehicles, fieldSystem) {
     var veh = vehId === 'combine' ? vehicles.combine : vehicles.tractor;
     var work = this._getWorkInfo(vehId, vehicles);
@@ -15036,11 +15435,14 @@ FS.AIWorker = (function () {
     var veh = vehId === 'combine' ? vehicles.combine : vehicles.tractor;
     veh.speed = 0;
     if (vehId === 'combine') veh.headerActive = false;
-    else if (job.work && job.work.impId && vehicles.implements[job.work.impId]) {
+    else if (job.kind !== 'goto' && job.work && job.work.impId && vehicles.implements[job.work.impId]) {
       vehicles.implements[job.work.impId].active = false;
+    } else if (vehId === 'tractor' && veh.attachedId && vehicles.implements[veh.attachedId]) {
+      vehicles.implements[veh.attachedId].active = false;
     }
     this.jobs[vehId] = null;
     if (this.badges[vehId]) this.badges[vehId].visible = false;
+    if (this.gotoBadges && this.gotoBadges[vehId]) this.gotoBadges[vehId].visible = false;
     return true;
   };
 
@@ -15053,11 +15455,27 @@ FS.AIWorker = (function () {
     return !!this.jobs[vehId];
   };
 
+  AIWorker.prototype.getRoute = function (vehId) {
+    var j = this.jobs[vehId];
+    if (!j || j.kind !== 'goto' || !j.route) return null;
+    return j.route.slice(j.wpIdx);
+  };
+
   AIWorker.prototype.getJobInfo = function (vehId) {
     var j = this.jobs[vehId];
     if (!j) return null;
+    if (j.kind === 'goto') {
+      return {
+        kind: 'goto',
+        fieldName: j.fieldName,
+        workLabel: '導航前往',
+        pct: Math.min(99, Math.round((j.wpIdx / Math.max(1, j.route.length)) * 100)),
+        pausedReason: j.pausedReason
+      };
+    }
     var pct = Math.min(99, Math.round((j.laneIdx / Math.max(1, j.totalLanes)) * 100));
     return {
+      kind: 'work',
       fieldName: j.fieldName,
       workLabel: j.cleanupPasses > 0 ? ('補漏' + j.work.label) : j.work.label,
       pct: pct,
@@ -15065,12 +15483,105 @@ FS.AIWorker = (function () {
     };
   };
 
+  AIWorker.prototype._stepGoto = function (vehId, job, dt, vehicles, callbacks) {
+    var veh = vehId === 'combine' ? vehicles.combine : vehicles.tractor;
+    var gBadge = this.gotoBadges && this.gotoBadges[vehId];
+    if (this.badges[vehId]) this.badges[vehId].visible = false;
+    if (gBadge) {
+      gBadge.visible = true;
+      gBadge.position.set(veh.x, (vehId === 'combine' ? 5.6 : 4.7) + Math.sin(this.time * 4.5) * 0.14, veh.z);
+    }
+
+    if (veh.fuel <= 0.05) {
+      veh.speed = 0;
+      if (job.pausedReason !== 'fuel') {
+        job.pausedReason = 'fuel';
+        if (callbacks && callbacks.onNotify) callbacks.onNotify('⛽ AI 暫停：' + veh.name + ' 沒油了，請加滿柴油！', 'warn');
+      }
+      return false;
+    }
+    job.pausedReason = '';
+
+    if (job.wpIdx >= job.route.length) {
+      var dest = job.fieldName;
+      this.stop(vehId, vehicles);
+      if (callbacks && callbacks.onArriveGoto) callbacks.onArriveGoto(vehId, dest);
+      return false;
+    }
+
+    var wp = job.route[job.wpIdx];
+    var dx = wp.x - veh.x;
+    var dz = wp.z - veh.z;
+    var dist = Math.hypot(dx, dz);
+    var isFinal = (job.wpIdx >= job.route.length - 1);
+    var arriveRad = isFinal ? 1.4 : 2.3;
+
+    if (dist <= arriveRad) {
+      job.wpIdx++;
+      if (job.wpIdx >= job.route.length) {
+        var destDone = job.fieldName;
+        this.stop(vehId, vehicles);
+        if (callbacks && callbacks.onArriveGoto) callbacks.onArriveGoto(vehId, destDone);
+        return false;
+      }
+      wp = job.route[job.wpIdx];
+      dx = wp.x - veh.x;
+      dz = wp.z - veh.z;
+      dist = Math.hypot(dx, dz);
+    }
+
+    var targetYaw = Math.atan2(dx, dz);
+    veh.yaw = m.wrapAngle(m.lerpAngle(veh.yaw, targetYaw, Math.min(1, dt * 6.5)));
+    var desiredSpd = isFinal && dist < 7.0 ? Math.max(3.8, job.speed * (dist / 7.0)) : job.speed;
+    veh.speed = m.lerp(veh.speed, desiredSpd, Math.min(1, dt * 4.5));
+
+    if (dist > 0.05) {
+      var step = Math.min(dist, veh.speed * dt);
+      veh.x += (dx / dist) * step;
+      veh.z += (dz / dist) * step;
+    }
+
+    // 消耗一般行駛柴油
+    var fCfg = cfg.FUEL;
+    var burn = vehId === 'combine' ? fCfg.combineDriveBurn : fCfg.tractorDriveBurn;
+    veh.fuel = Math.max(0, (veh.fuel !== undefined ? veh.fuel : veh.fuelCapacity) - burn * dt);
+
+    // 拖曳後方農具／拖斗保持抬起跟隨
+    if (vehId === 'tractor' && veh.attachedId) {
+      var imp = vehicles.implements[veh.attachedId];
+      if (imp) {
+        var th = vehicles.getTractorHitchWorld();
+        var rel = m.clamp(m.wrapAngle(Math.atan2(th.x - imp.x, th.z - imp.z) - veh.yaw), -cfg.MAX_JACKKNIFE_RAD, cfg.MAX_JACKKNIFE_RAD);
+        imp.yaw = veh.yaw + rel;
+        imp.x = th.x - m.forwardX(imp.yaw) * imp.hitchOffsetZ;
+        imp.z = th.z - m.forwardZ(imp.yaw) * imp.hitchOffsetZ;
+        imp.active = false;
+        imp.lift = m.lerp(imp.lift, 1, Math.min(1, dt * 8));
+      }
+    } else if (vehId === 'combine') {
+      veh.headerActive = false;
+      veh.headerLift = m.lerp(veh.headerLift, 1, Math.min(1, dt * 7));
+    }
+
+    if (veh.mesh && veh.mesh.wheels) {
+      for (var w = 0; w < veh.mesh.wheels.length; w++) {
+        veh.mesh.wheels[w].rotation.x += (veh.speed * dt) / (w < 2 ? 0.95 : 0.62);
+      }
+    }
+    return true;
+  };
+
   AIWorker.prototype._stepVehicle = function (vehId, dt, vehicles, fieldSystem, particles, callbacks) {
     var job = this.jobs[vehId];
     if (!job) {
       if (this.badges[vehId]) this.badges[vehId].visible = false;
+      if (this.gotoBadges && this.gotoBadges[vehId]) this.gotoBadges[vehId].visible = false;
       return false;
     }
+    if (job.kind === 'goto') {
+      return this._stepGoto(vehId, job, dt, vehicles, callbacks);
+    }
+    if (this.gotoBadges && this.gotoBadges[vehId]) this.gotoBadges[vehId].visible = false;
 
     var veh = vehId === 'combine' ? vehicles.combine : vehicles.tractor;
     var badge = this.badges[vehId];
@@ -15269,12 +15780,23 @@ FS.AIWorker = (function () {
   AIWorker.prototype.update = function (dt, vehicles, fieldSystem, particles, callbacks) {
     this.time += dt;
     var activeCount = 0;
-    if (this._stepVehicle('tractor', dt, vehicles, fieldSystem, particles, callbacks)) activeCount++;
-    if (this._stepVehicle('combine', dt, vehicles, fieldSystem, particles, callbacks)) activeCount++;
+    var wageCount = 0;
+    var tIsWork = this.jobs.tractor && this.jobs.tractor.kind !== 'goto';
+    var cIsWork = this.jobs.combine && this.jobs.combine.kind !== 'goto';
+    if (this._stepVehicle('tractor', dt, vehicles, fieldSystem, particles, callbacks)) {
+      activeCount++;
+      if (tIsWork) wageCount++;
+    }
+    if (this._stepVehicle('combine', dt, vehicles, fieldSystem, particles, callbacks)) {
+      activeCount++;
+      if (cIsWork) wageCount++;
+    }
 
     if (activeCount > 0) {
       vehicles._syncTransforms();
-      this.wageAccum += dt * activeCount;
+    }
+    if (wageCount > 0) {
+      this.wageAccum += dt * wageCount;
       while (this.wageAccum >= 1.0) {
         this.wageAccum -= 1.0;
         if (callbacks && callbacks.onPayWage) callbacks.onPayWage(WAGE_PER_SEC);
@@ -16530,6 +17052,7 @@ FS.GPS = (function () {
     this.currentTarget = null;
     this.currentDistance = 0;
     this.arrived = false;
+    this.customWaypoint = null;
   }
 
   Navigator.prototype.init = function (scene) {
@@ -16593,6 +17116,30 @@ FS.GPS = (function () {
   Navigator.prototype.toggle = function () {
     this.setEnabled(!this.enabled);
     return this.enabled;
+  };
+
+  Navigator.prototype.setCustomWaypoint = function (x, z, label) {
+    var cx = Math.max(-104, Math.min(104, Number(x) || 0));
+    var cz = Math.max(-104, Math.min(104, Number(z) || 0));
+    this.customWaypoint = {
+      id: 'custom',
+      name: label || ('自訂標記 (' + Math.round(cx) + ', ' + Math.round(cz) + ')'),
+      x: cx,
+      z: cz,
+      colorHex: 0x3ef2d6,
+      hudColor: '#66f7e0',
+      arrivedRadius: 6.0
+    };
+    this.enabled = true;
+    return this.customWaypoint;
+  };
+
+  Navigator.prototype.clearCustomWaypoint = function () {
+    this.customWaypoint = null;
+  };
+
+  Navigator.prototype.getCustomWaypoint = function () {
+    return this.customWaypoint;
   };
 
   Navigator.prototype._hideAll = function () {
@@ -16659,18 +17206,20 @@ FS.GPS = (function () {
     if (!this.enabled) {
       return { enabled: false, label: 'GPS 已關閉', distanceText: '按 G 開啟', color: '#9aa89a', arrived: false };
     }
-    if (!this.currentTarget) {
+    var tgt = this.currentTarget || this.customWaypoint;
+    if (!tgt) {
       return { enabled: true, label: '無導航目標', distanceText: '', color: '#9aa89a', arrived: false };
     }
     return {
       enabled: true,
-      name: this.currentTarget.name,
-      label: this.arrived ? '已抵達：' + this.currentTarget.name : this.currentTarget.name,
-      distanceText: this.arrived ? '抵達 ✓' : Math.round(this.currentDistance) + ' m',
-      color: this.currentTarget.hudColor || '#ffe082',
-      targetX: this.currentTarget.x,
-      targetZ: this.currentTarget.z,
-      arrived: this.arrived
+      name: tgt.name,
+      label: this.arrived ? '已抵達：' + tgt.name : tgt.name,
+      distanceText: this.arrived ? '抵達 ✓' : (this.currentTarget ? Math.round(this.currentDistance) + ' m' : ''),
+      color: tgt.hudColor || '#ffe082',
+      targetX: tgt.x,
+      targetZ: tgt.z,
+      arrived: this.arrived,
+      isCustom: !!(tgt && tgt.id === 'custom')
     };
   };
 
@@ -17269,6 +17818,15 @@ FS.HUD = (function () {
       progHarvested: $('prog-harvested'),
       fieldSub: $('field-sub'),
       minimap: $('minimap-canvas'),
+      minimapWrap: $('minimap-wrap'),
+      mapModal: $('map-modal'),
+      bigMapCanvas: $('big-map-canvas'),
+      btnCloseMap: $('btn-close-map'),
+      btnClearWaypoint: $('btn-clear-waypoint'),
+      btnStopMapAi: $('btn-stop-map-ai'),
+      mapGpsStatus: $('map-gps-status'),
+      mapPoiBar: $('map-poi-bar'),
+      mapHoverHint: $('map-hover-hint'),
       prompt: $('hud-prompt'),
       dashVehicle: $('dash-vehicle'),
       dashCamera: $('dash-camera'),
@@ -17496,6 +18054,59 @@ FS.HUD = (function () {
         if (callbacks.onToggleGPS) callbacks.onToggleGPS();
       });
     }
+    if (els.minimapWrap) {
+      els.minimapWrap.addEventListener('click', function () {
+        if (callbacks.onToggleMap) callbacks.onToggleMap();
+      });
+    }
+    if (els.btnCloseMap) els.btnCloseMap.addEventListener('click', closeMap);
+    if (els.mapModal) {
+      els.mapModal.addEventListener('click', function (e) {
+        if (e.target === els.mapModal) closeMap();
+      });
+    }
+    if (els.btnClearWaypoint) {
+      els.btnClearWaypoint.addEventListener('click', function () {
+        if (callbacks.onClearWaypoint) callbacks.onClearWaypoint();
+      });
+    }
+    if (els.btnStopMapAi) {
+      els.btnStopMapAi.addEventListener('click', function () {
+        if (callbacks.onStopMapAi) callbacks.onStopMapAi();
+      });
+    }
+    if (els.bigMapCanvas) {
+      els.bigMapCanvas.addEventListener('mousemove', function (e) {
+        var rect = els.bigMapCanvas.getBoundingClientRect();
+        var sx = els.bigMapCanvas.width / Math.max(1, rect.width);
+        var sy = els.bigMapCanvas.height / Math.max(1, rect.height);
+        var wpos = mapCanvasToWorld((e.clientX - rect.left) * sx, (e.clientY - rect.top) * sy, els.bigMapCanvas.width, els.bigMapCanvas.height);
+        var near = findNearestPoi(wpos.x, wpos.z, lastMapFieldSystem, 11);
+        mapHoverWorld = near ? { x: near.x, z: near.z, label: near.name } : { x: wpos.x, z: wpos.z, label: null };
+        if (els.mapHoverHint) {
+          els.mapHoverHint.textContent = near
+            ? '點擊導航至：' + near.name + '（X ' + Math.round(near.x) + ', Z ' + Math.round(near.z) + '）'
+            : '點擊導航至自訂座標（X ' + Math.round(wpos.x) + ', Z ' + Math.round(wpos.z) + '）';
+        }
+      });
+      els.bigMapCanvas.addEventListener('mouseleave', function () {
+        mapHoverWorld = null;
+        if (els.mapHoverHint) {
+          els.mapHoverHint.textContent = '點選地圖設定 GPS 導航點，回到畫面後按 X 或點「🤖 AI 前往」再出發！';
+        }
+      });
+      els.bigMapCanvas.addEventListener('click', function (e) {
+        var rect = els.bigMapCanvas.getBoundingClientRect();
+        var sx = els.bigMapCanvas.width / Math.max(1, rect.width);
+        var sy = els.bigMapCanvas.height / Math.max(1, rect.height);
+        var wpos = mapCanvasToWorld((e.clientX - rect.left) * sx, (e.clientY - rect.top) * sy, els.bigMapCanvas.width, els.bigMapCanvas.height);
+        var near = findNearestPoi(wpos.x, wpos.z, lastMapFieldSystem, 11);
+        if (callbacks.onMapNavigate) {
+          if (near) callbacks.onMapNavigate(near.x, near.z, near.name);
+          else callbacks.onMapNavigate(wpos.x, wpos.z, null);
+        }
+      });
+    }
   }
 
   function showTitle(hasSave) {
@@ -17653,16 +18264,22 @@ FS.HUD = (function () {
     els.dashLights.style.color = d.headlightsOn ? '#ffe082' : '#9aa89a';
     if (els.btnAiToggle && els.dashAiStatus) {
       var aiOn = !!d.aiJob;
-      els.btnAiToggle.textContent = aiOn ? '⏹ 停止 AI (X)' : '🤖 AI 代工 (X)';
-      els.btnAiToggle.className = 'chip-btn ai-btn' + (aiOn ? ' active' : '');
-      els.btnAiToggle.disabled = (d.vehicleId === 'foot');
       if (aiOn) {
+        els.btnAiToggle.textContent = '⏹ 停止 AI (X)';
+        els.btnAiToggle.className = 'chip-btn ai-btn active';
         els.dashAiStatus.textContent = d.aiJob.pausedReason === 'full'
           ? '穀倉已滿待卸糧'
-          : (d.aiJob.pausedReason === 'fuel' ? '沒油暫停' : d.aiJob.fieldName + ' ' + d.aiJob.workLabel + ' ' + d.aiJob.pct + '%');
+          : (d.aiJob.pausedReason === 'fuel' ? '沒油暫停' : (d.aiJob.kind === 'goto' ? ('前往 ' + d.aiJob.fieldName) : (d.aiJob.fieldName + ' ' + d.aiJob.workLabel + ' ' + d.aiJob.pct + '%')));
+      } else if (d.pendingWaypoint && d.vehicleId !== 'foot') {
+        els.btnAiToggle.textContent = '🤖 AI 前往 (X)';
+        els.btnAiToggle.className = 'chip-btn ai-btn';
+        els.dashAiStatus.textContent = '已設：' + d.pendingWaypoint;
       } else {
+        els.btnAiToggle.textContent = '🤖 AI 代工 (X)';
+        els.btnAiToggle.className = 'chip-btn ai-btn';
         els.dashAiStatus.textContent = '';
       }
+      els.btnAiToggle.disabled = (d.vehicleId === 'foot');
     }
   }
 
@@ -17675,19 +18292,110 @@ FS.HUD = (function () {
     els.prompt.classList.remove('hidden');
   }
 
-  function updateMinimap(fieldSystem, entities, gpsInfo) {
-    var canvas = els.minimap;
+  var MAP_SPAN = 216;
+  var mapHoverWorld = null;
+  var lastMapFieldSystem = null;
+  var lastMapEntities = null;
+  var lastMapGpsInfo = null;
+  var mapPoiBuilt = false;
+
+  function mapCanvasToWorld(px, py, w, h) {
+    var wx = (px / Math.max(1, w)) * MAP_SPAN - MAP_SPAN * 0.5;
+    var wz = (py / Math.max(1, h)) * MAP_SPAN - MAP_SPAN * 0.5;
+    return {
+      x: Math.max(-104, Math.min(104, wx)),
+      z: Math.max(-104, Math.min(104, wz))
+    };
+  }
+
+  function getMapPois(fieldSystem) {
+    var list = [
+      { id: 'sellDepot', name: '收糧站', x: FS.CONFIG.ZONES.sellDepot.x, z: FS.CONFIG.ZONES.sellDepot.z },
+      { id: 'shop', name: '農機商店', x: FS.CONFIG.ZONES.shop.x, z: FS.CONFIG.ZONES.shop.z },
+      { id: 'barn', name: '中央穀倉', x: -10, z: -8 }
+    ];
+    if (FS.CONFIG.ZONES.fuelStation) {
+      list.push({ id: 'fuel', name: '加油站', x: FS.CONFIG.ZONES.fuelStation.x, z: FS.CONFIG.ZONES.fuelStation.z });
+    }
+    if (FS.Fishing && FS.Fishing.POND) {
+      list.push({ id: 'pond', name: '釣魚池', x: FS.Fishing.POND.x, z: FS.Fishing.POND.dockStartZ - 1.5 });
+    }
+    if (FS.Workshop && FS.Workshop.POS) {
+      list.push({ id: 'workshop', name: '烘焙坊', x: FS.Workshop.POS.x, z: FS.Workshop.POS.z + 5.2 });
+    }
+    if (FS.Nightlife && FS.Nightlife.CAMPFIRE_POS) {
+      list.push({ id: 'campfire', name: '營火', x: FS.Nightlife.CAMPFIRE_POS.x, z: FS.Nightlife.CAMPFIRE_POS.z });
+    }
+    if (fieldSystem && fieldSystem.fields) {
+      for (var i = 0; i < fieldSystem.fields.length; i++) {
+        var f = fieldSystem.fields[i];
+        list.push({ id: f.id, name: f.name, x: f.cx, z: f.cz });
+      }
+    }
+    return list;
+  }
+
+  function findNearestPoi(wx, wz, fieldSystem, maxDist) {
+    var pois = getMapPois(fieldSystem);
+    var best = null;
+    var bestD = maxDist || 10;
+    for (var i = 0; i < pois.length; i++) {
+      var d = Math.hypot(wx - pois[i].x, wz - pois[i].z);
+      if (d <= bestD) {
+        bestD = d;
+        best = pois[i];
+      }
+    }
+    return best;
+  }
+
+  function buildMapPoiBar(fieldSystem) {
+    if (!els.mapPoiBar || mapPoiBuilt) return;
+    var pois = getMapPois(fieldSystem);
+    els.mapPoiBar.innerHTML = '';
+    for (var i = 0; i < pois.length; i++) {
+      (function (p) {
+        var btn = document.createElement('button');
+        btn.className = 'map-poi-chip';
+        btn.textContent = p.name;
+        btn.addEventListener('click', function () {
+          if (callbacks.onMapNavigate) callbacks.onMapNavigate(p.x, p.z, p.name);
+        });
+        els.mapPoiBar.appendChild(btn);
+      })(pois[i]);
+    }
+    mapPoiBuilt = true;
+  }
+
+  function drawMapToCanvas(canvas, fieldSystem, entities, gpsInfo, isBig, hoverWorld) {
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
     var w = canvas.width;
     var h = canvas.height;
-    var span = 216;
+    var span = MAP_SPAN;
+    var scale = w / 210;
     function toMX(x) { return ((x + span * 0.5) / span) * w; }
     function toMY(z) { return ((z + span * 0.5) / span) * h; }
     function toMS(len) { return (len / span) * w; }
 
     ctx.fillStyle = '#38572d';
     ctx.fillRect(0, 0, w, h);
+
+    // 放大地圖加上柔和座標格線
+    if (isBig) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.065)';
+      ctx.lineWidth = 1;
+      for (var gx = -80; gx <= 80; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(toMX(gx), 0);
+        ctx.lineTo(toMX(gx), h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, toMY(gx));
+        ctx.lineTo(w, toMY(gx));
+        ctx.stroke();
+      }
+    }
 
     // 道路
     ctx.fillStyle = '#9c8a6c';
@@ -17712,28 +18420,55 @@ FS.HUD = (function () {
       ctx.fillStyle = col;
       ctx.fillRect(toMX(f.minX), toMY(f.minZ), toMS(f.width), toMS(f.depth));
       ctx.strokeStyle = f.owned ? 'rgba(255,255,255,0.45)' : 'rgba(240,184,58,0.8)';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = isBig ? 2.2 : 1.5;
       ctx.strokeRect(toMX(f.minX), toMY(f.minZ), toMS(f.width), toMS(f.depth));
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px "Microsoft JhengHei", sans-serif';
+      var fFont = isBig ? (f.owned ? 19 : 15) : 11;
+      ctx.font = 'bold ' + fFont + 'px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(f.id.replace('field', '') + '號', toMX(f.cx), toMY(f.cz) + 4);
+      ctx.fillText(isBig ? (f.name + (f.owned ? '' : ' (待購)')) : (f.id.replace('field', '') + '號'), toMX(f.cx), toMY(f.cz) + (isBig ? 6 : 4));
     }
 
     // 穀倉、收糧站、商店標記
     ctx.fillStyle = '#b93f32';
     ctx.fillRect(toMX(-17), toMY(-13), toMS(14), toMS(10));
+    if (isBig) {
+      ctx.fillStyle = '#fff5ee';
+      ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('穀倉', toMX(-10), toMY(-15));
+    }
 
+    var depot = FS.CONFIG.ZONES.sellDepot;
     ctx.fillStyle = '#e96b59';
     ctx.beginPath();
-    ctx.arc(toMX(FS.CONFIG.ZONES.sellDepot.x), toMY(FS.CONFIG.ZONES.sellDepot.z), 6, 0, Math.PI * 2);
+    ctx.arc(toMX(depot.x), toMY(depot.z), isBig ? 13 : 6, 0, Math.PI * 2);
     ctx.fill();
+    if (isBig) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffd5cd';
+      ctx.font = 'bold 15px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('收糧站', toMX(depot.x), toMY(depot.z) + 27);
+    }
 
+    var shopZ = FS.CONFIG.ZONES.shop;
     ctx.fillStyle = '#5bb0f0';
     ctx.beginPath();
-    ctx.arc(toMX(FS.CONFIG.ZONES.shop.x), toMY(FS.CONFIG.ZONES.shop.z), 5.5, 0, Math.PI * 2);
+    ctx.arc(toMX(shopZ.x), toMY(shopZ.z), isBig ? 12 : 5.5, 0, Math.PI * 2);
     ctx.fill();
+    if (isBig) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#d4eeff';
+      ctx.font = 'bold 15px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('農機商店', toMX(shopZ.x), toMY(shopZ.z) + 26);
+    }
 
     // 東北大型柴油加油站標記與進場車道
     var fsz = FS.CONFIG.ZONES.fuelStation;
@@ -17743,9 +18478,9 @@ FS.HUD = (function () {
       ctx.fillStyle = '#3f464d';
       ctx.fillRect(toMX(fsz.x - 10), toMY(fsz.z - 9), toMS(20), toMS(18));
       ctx.fillStyle = '#ffc83b';
-      ctx.font = 'bold 10px "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold ' + (isBig ? 17 : 10) + 'px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('油', toMX(fsz.x), toMY(fsz.z) + 4);
+      ctx.fillText(isBig ? '加油站' : '油', toMX(fsz.x), toMY(fsz.z) + (isBig ? 6 : 4));
     }
 
     // 南側翡翠釣魚池標記
@@ -17758,9 +18493,9 @@ FS.HUD = (function () {
       ctx.fillStyle = '#9b7042';
       ctx.fillRect(toMX(pd.x - 1.6), toMY(pd.dockStartZ), toMS(3.2), toMS(pd.dockEndZ - pd.dockStartZ));
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10px "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold ' + (isBig ? 17 : 10) + 'px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('釣', toMX(pd.x), toMY(pd.z + 1.2) + 4);
+      ctx.fillText(isBig ? '釣魚池' : '釣', toMX(pd.x), toMY(pd.z + 1.2) + (isBig ? 6 : 4));
     }
 
     // 中央院落營火標記
@@ -17768,12 +18503,18 @@ FS.HUD = (function () {
       var cp = FS.Nightlife.CAMPFIRE_POS;
       ctx.fillStyle = '#ff7b24';
       ctx.beginPath();
-      ctx.arc(toMX(cp.x), toMY(cp.z), 4.8, 0, Math.PI * 2);
+      ctx.arc(toMX(cp.x), toMY(cp.z), isBig ? 9.5 : 4.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffe87a';
       ctx.beginPath();
-      ctx.arc(toMX(cp.x), toMY(cp.z), 2.3, 0, Math.PI * 2);
+      ctx.arc(toMX(cp.x), toMY(cp.z), isBig ? 4.6 : 2.3, 0, Math.PI * 2);
       ctx.fill();
+      if (isBig) {
+        ctx.fillStyle = '#ffd99e';
+        ctx.font = 'bold 13px "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('營火', toMX(cp.x), toMY(cp.z) + 21);
+      }
     }
 
     // 農場烘焙加工坊標記
@@ -17781,12 +18522,17 @@ FS.HUD = (function () {
       var wp = FS.Workshop.POS;
       ctx.fillStyle = '#e07a32';
       ctx.beginPath();
-      ctx.arc(toMX(wp.x), toMY(wp.z), 6.2, 0, Math.PI * 2);
+      ctx.arc(toMX(wp.x), toMY(wp.z), isBig ? 12.5 : 6.2, 0, Math.PI * 2);
       ctx.fill();
+      if (isBig) {
+        ctx.strokeStyle = '#fff3cf';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       ctx.fillStyle = '#fff5cc';
-      ctx.font = 'bold 9.5px "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold ' + (isBig ? 14 : 9.5) + 'px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('烘', toMX(wp.x), toMY(wp.z) + 3.5);
+      ctx.fillText(isBig ? '烘焙坊' : '烘', toMX(wp.x), toMY(wp.z) + (isBig ? -18 : 3.5));
     }
 
     // GPS 導航虛線與目標脈衝圈
@@ -17800,24 +18546,55 @@ FS.HUD = (function () {
       if (activeEnt) {
         ctx.save();
         ctx.strokeStyle = gpsInfo.color || '#ffe082';
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = isBig ? 3.5 : 2.2;
+        ctx.setLineDash(isBig ? [10, 7] : [5, 4]);
         ctx.beginPath();
         ctx.moveTo(toMX(activeEnt.x), toMY(activeEnt.z));
-        ctx.lineTo(tx, ty);
+        if (gpsInfo.route && gpsInfo.route.length > 0) {
+          for (var rp = 0; rp < gpsInfo.route.length; rp++) {
+            ctx.lineTo(toMX(gpsInfo.route[rp].x), toMY(gpsInfo.route[rp].z));
+          }
+        } else {
+          ctx.lineTo(tx, ty);
+        }
         ctx.stroke();
         ctx.restore();
       }
       ctx.save();
       ctx.strokeStyle = gpsInfo.color || '#ffe082';
+      ctx.lineWidth = isBig ? 3.4 : 2;
+      ctx.beginPath();
+      ctx.arc(tx, ty, (isBig ? 14 : 7.5) + Math.sin(Date.now() * 0.008) * (isBig ? 4 : 2), 0, Math.PI * 2);
+      ctx.stroke();
+      if (isBig) {
+        ctx.fillStyle = gpsInfo.color || '#ffe082';
+        ctx.beginPath();
+        ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 滑鼠懸停十字準心（大地圖限定）
+    if (isBig && hoverWorld) {
+      var hx = toMX(hoverWorld.x);
+      var hy = toMY(hoverWorld.z);
+      ctx.save();
+      ctx.strokeStyle = '#66f7e0';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(tx, ty, 7.5 + Math.sin(Date.now() * 0.008) * 2, 0, Math.PI * 2);
+      ctx.arc(hx, hy, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(hx - 17, hy);
+      ctx.lineTo(hx + 17, hy);
+      ctx.moveTo(hx, hy - 17);
+      ctx.lineTo(hx, hy + 17);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 載具箭頭
+    // 載具與玩家箭頭
     for (var j = 0; j < entities.length; j++) {
       var e = entities[j];
       var px = toMX(e.x);
@@ -17828,34 +18605,70 @@ FS.HUD = (function () {
       if (e.isPlayer) {
         ctx.fillStyle = e.color;
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = isBig ? 2.6 : 2;
         ctx.beginPath();
-        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, isBig ? 7.5 : 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else if (e.small) {
         ctx.fillStyle = e.color;
-        ctx.fillRect(-3, -4, 6, 8);
+        var sw = isBig ? 5.5 : 3;
+        var sh = isBig ? 7.5 : 4;
+        ctx.fillRect(-sw, -sh, sw * 2, sh * 2);
       } else {
         if (e.aiActive) {
           ctx.strokeStyle = '#5ef2ff';
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = isBig ? 3.2 : 2.2;
           ctx.beginPath();
-          ctx.arc(0, 0, 9.5 + Math.sin(Date.now() * 0.008) * 1.6, 0, Math.PI * 2);
+          ctx.arc(0, 0, (isBig ? 16 : 9.5) + Math.sin(Date.now() * 0.008) * 1.6, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.fillStyle = e.color;
         ctx.strokeStyle = e.active ? '#ffffff' : '#111111';
-        ctx.lineWidth = e.active ? 2 : 1;
+        ctx.lineWidth = isBig ? 2.5 : (e.active ? 2 : 1);
         ctx.beginPath();
-        ctx.moveTo(0, 7);
-        ctx.lineTo(-5, -5);
-        ctx.lineTo(5, -5);
+        ctx.moveTo(0, isBig ? 12 : 7);
+        ctx.lineTo(isBig ? -8.5 : -5, isBig ? -8.5 : -5);
+        ctx.lineTo(isBig ? 8.5 : 5, isBig ? -8.5 : -5);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 放大地圖東南西北標示
+    if (isBig) {
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.font = 'bold 16px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('N', w * 0.5, 22);
+      ctx.fillText('S', w * 0.5, h - 10);
+      ctx.fillText('W', 16, h * 0.5 + 6);
+      ctx.fillText('E', w - 16, h * 0.5 + 6);
+    }
+  }
+
+  function updateMinimap(fieldSystem, entities, gpsInfo) {
+    lastMapFieldSystem = fieldSystem;
+    lastMapEntities = entities;
+    lastMapGpsInfo = gpsInfo;
+    drawMapToCanvas(els.minimap, fieldSystem, entities, gpsInfo, false, null);
+    if (isMapOpen() && els.bigMapCanvas) {
+      buildMapPoiBar(fieldSystem);
+      drawMapToCanvas(els.bigMapCanvas, fieldSystem, entities, gpsInfo, true, mapHoverWorld);
+      if (els.mapGpsStatus && gpsInfo) {
+        els.mapGpsStatus.textContent = gpsInfo.enabled
+          ? ('導航：' + (gpsInfo.name || gpsInfo.label) + ' ' + (gpsInfo.distanceText || ''))
+          : 'GPS 已關閉';
+      }
+      if (els.btnClearWaypoint) {
+        els.btnClearWaypoint.disabled = !(gpsInfo && gpsInfo.isCustom);
+      }
+      if (els.btnStopMapAi) {
+        if (gpsInfo && gpsInfo.aiDriving) els.btnStopMapAi.classList.remove('hidden');
+        else els.btnStopMapAi.classList.add('hidden');
+      }
     }
   }
 
@@ -18532,8 +19345,35 @@ FS.HUD = (function () {
     return els.settingsModal && !els.settingsModal.classList.contains('hidden');
   }
 
+  function openMap() {
+    if (!els.mapModal) return;
+    mapHoverWorld = null;
+    els.mapModal.classList.remove('hidden');
+    if (lastMapFieldSystem && els.bigMapCanvas) {
+      buildMapPoiBar(lastMapFieldSystem);
+      drawMapToCanvas(els.bigMapCanvas, lastMapFieldSystem, lastMapEntities || [], lastMapGpsInfo, true, null);
+      if (els.mapGpsStatus && lastMapGpsInfo) {
+        els.mapGpsStatus.textContent = lastMapGpsInfo.enabled
+          ? ('導航：' + (lastMapGpsInfo.name || lastMapGpsInfo.label) + ' ' + (lastMapGpsInfo.distanceText || ''))
+          : 'GPS 已關閉';
+      }
+      if (els.btnClearWaypoint) {
+        els.btnClearWaypoint.disabled = !(lastMapGpsInfo && lastMapGpsInfo.isCustom);
+      }
+    }
+  }
+
+  function closeMap() {
+    if (els.mapModal) els.mapModal.classList.add('hidden');
+    mapHoverWorld = null;
+  }
+
+  function isMapOpen() {
+    return els.mapModal && !els.mapModal.classList.contains('hidden');
+  }
+
   function isAnyModalOpen() {
-    return isShopOpen() || isDialogueOpen() || isStoryLogOpen() || isEndingOpen() || isFishingOpen() || isWorkshopOpen() || isSettingsOpen();
+    return isShopOpen() || isDialogueOpen() || isStoryLogOpen() || isEndingOpen() || isFishingOpen() || isWorkshopOpen() || isSettingsOpen() || isMapOpen();
   }
 
   function updateGPS(info) {
@@ -18608,6 +19448,10 @@ FS.HUD = (function () {
     closeSettings: closeSettings,
     isSettingsOpen: isSettingsOpen,
     syncSettingsUI: syncSettingsUI,
+    openMap: openMap,
+    closeMap: closeMap,
+    isMapOpen: isMapOpen,
+    mapCanvasToWorld: mapCanvasToWorld,
     setFishBiteAlert: setFishBiteAlert,
     updateFishingMiniGame: updateFishingMiniGame,
     showFishCatch: showFishCatch,
@@ -18832,6 +19676,7 @@ FS.HUD = (function () {
     if (FS.HUD.isStoryLogOpen()) FS.HUD.closeStoryLog();
     else {
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       FS.HUD.openStoryLog(FS.Story.getLogData());
     }
   }
@@ -18841,6 +19686,7 @@ FS.HUD = (function () {
     if (FS.HUD.isFishingOpen() && !tab) FS.HUD.closeFishingPanel();
     else {
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       FS.HUD.openFishingPanel(fishing.getPanelState(state.cash), tab);
     }
   }
@@ -18854,6 +19700,7 @@ FS.HUD = (function () {
       FS.HUD.closeFishingPanel();
       FS.HUD.closeStoryLog();
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
     }
   }
@@ -18867,7 +19714,22 @@ FS.HUD = (function () {
       FS.HUD.closeFishingPanel();
       FS.HUD.closeStoryLog();
       FS.HUD.closeWorkshop();
+      FS.HUD.closeMap();
       FS.HUD.openSettings(FS.Audio.getVolumes());
+    }
+  }
+
+  function toggleMap() {
+    if (!state.started || FS.HUD.isDialogueOpen()) return;
+    if (FS.HUD.isMapOpen()) {
+      FS.HUD.closeMap();
+    } else {
+      FS.HUD.closeShop();
+      FS.HUD.closeFishingPanel();
+      FS.HUD.closeStoryLog();
+      FS.HUD.closeWorkshop();
+      FS.HUD.closeSettings();
+      FS.HUD.openMap();
     }
   }
 
@@ -19066,6 +19928,7 @@ FS.HUD = (function () {
       FS.HUD.closeShop();
     } else {
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       FS.HUD.closeWorkshop();
       FS.HUD.closeFishingPanel();
       FS.HUD.closeStoryLog();
@@ -19212,6 +20075,7 @@ FS.HUD = (function () {
       FS.HUD.closeFishingPanel();
       FS.HUD.closeWorkshop();
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       toggleStoryLog();
       return;
     }
@@ -19221,7 +20085,13 @@ FS.HUD = (function () {
       FS.HUD.closeStoryLog();
       FS.HUD.closeWorkshop();
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       toggleFishingPanel();
+      return;
+    }
+
+    if (FS.HUD.isMapOpen()) {
+      if (code === 'Escape') FS.HUD.closeMap();
       return;
     }
 
@@ -19260,6 +20130,7 @@ FS.HUD = (function () {
       FS.HUD.closeStoryLog();
       FS.HUD.closeWorkshop();
       FS.HUD.closeSettings();
+      FS.HUD.closeMap();
       toggleShop();
       return;
     }
@@ -19519,7 +20390,7 @@ FS.HUD = (function () {
   function toggleAIWorker() {
     if (!aiWorker || !state.started) return;
     if (player && player.onFoot) {
-      FS.HUD.toast('請先上車（E）再指派該農機的 AI 小幫手！', 'warn');
+      FS.HUD.toast('請先上車（E）再啟動 AI 自動駕駛！', 'warn');
       return;
     }
     var vid = vehicles.activeVehicleId;
@@ -19527,14 +20398,26 @@ FS.HUD = (function () {
       aiWorker.stop(vid, vehicles);
       FS.Audio.playClick();
       FS.HUD.toast('已停止 AI 小幫手，恢復手動駕駛');
-    } else {
-      var res = aiWorker.start(vid, vehicles, fieldSystem);
-      if (res.ok) {
+      return;
+    }
+    // 若玩家有在地圖點選自訂 GPS 導航目標，按 X／點 AI 按鈕優先啟動「AI 自動開過去」！
+    var wp = gps && gps.getCustomWaypoint ? gps.getCustomWaypoint() : null;
+    if (wp) {
+      var gRes = aiWorker.startDriveTo(vid, vehicles, wp.x, wp.z, wp.name, world.getColliders());
+      if (gRes.ok) {
         FS.Audio.playBuy();
-        FS.HUD.toast(res.msg, 'success');
+        FS.HUD.toast(gRes.msg, 'success');
       } else {
-        FS.HUD.toast(res.msg, 'warn');
+        FS.HUD.toast(gRes.msg, 'warn');
       }
+      return;
+    }
+    var res = aiWorker.start(vid, vehicles, fieldSystem);
+    if (res.ok) {
+      FS.Audio.playBuy();
+      FS.HUD.toast(res.msg, 'success');
+    } else {
+      FS.HUD.toast(res.msg, 'warn');
     }
   }
 
@@ -19735,6 +20618,12 @@ FS.HUD = (function () {
           FS.Audio.playSell();
           FS.HUD.toast('🎉 AI 小幫手已完成【' + fieldName + '】' + workLabel + '作業！', 'success');
           saveGame();
+        },
+        onArriveGoto: function (vid, destName) {
+          if (gps && gps.clearCustomWaypoint) gps.clearCustomWaypoint();
+          FS.Audio.playBuy();
+          FS.HUD.toast('📍 AI 已抵達「' + destName + '」，恢復手動駕駛！', 'success');
+          saveGame();
         }
       };
 
@@ -19754,8 +20643,10 @@ FS.HUD = (function () {
         FS.Audio.updateEngine(false);
         if (FS.Audio.setNitro) FS.Audio.setNitro(false);
       } else if (aiWorker && aiWorker.isActive(vehicles.activeVehicleId)) {
+        var activeAiJob = aiWorker.getJobInfo(vehicles.activeVehicleId);
+        var isGotoJob = activeAiJob && activeAiJob.kind === 'goto';
         vehicles.updatePassive(dt, particles, FS.Audio);
-        FS.Audio.updateEngine(true, vehicles.activeVehicleId, 0.35, true, 'plow');
+        FS.Audio.updateEngine(true, vehicles.activeVehicleId, isGotoJob ? 0.62 : 0.35, !isGotoJob, 'plow');
         if (FS.Audio.setNitro) FS.Audio.setNitro(false);
       } else {
         if (demoNitroShot && vehicles.tractor) vehicles.tractor.nitroHealth = 76;
@@ -19771,6 +20662,21 @@ FS.HUD = (function () {
       FS.Audio.updateEngine(false);
       FS.Audio.playGrainPour(false);
       if (FS.Audio.setNitro) FS.Audio.setNitro(false);
+      // 打開大地圖時仍讓 AI 自動駕駛即時往前開，方便在地圖上觀看路線移動！
+      if (state.started && FS.HUD.isMapOpen() && aiWorker) {
+        aiWorker.update(dt, vehicles, fieldSystem, particles, {
+          onNotify: function (msg, kind) { FS.HUD.toast(msg, kind); },
+          onComplete: function (vid, fieldName, workLabel) {
+            FS.Audio.playSell();
+            FS.HUD.toast('🎉 AI 小幫手已完成【' + fieldName + '】' + workLabel + '作業！', 'success');
+          },
+          onArriveGoto: function (vid, destName) {
+            if (gps && gps.clearCustomWaypoint) gps.clearCustomWaypoint();
+            FS.Audio.playBuy();
+            FS.HUD.toast('📍 AI 已抵達「' + destName + '」！', 'success');
+          }
+        });
+      }
     }
 
     var focusActor = state.started ? (player.onFoot ? player : vehicles.getActiveVehicle()) : { x: 0, z: 0 };
@@ -19827,7 +20733,8 @@ FS.HUD = (function () {
         }
       }
       var activeActor = player.onFoot ? player : vehicles.getActiveVehicle();
-      var gpsTarget = FS.GPS.resolveTarget({
+      var customWp = gps.getCustomWaypoint ? gps.getCustomWaypoint() : null;
+      var gpsTarget = customWp || FS.GPS.resolveTarget({
         vehicles: vehicles,
         fieldSystem: fieldSystem,
         story: FS.Story,
@@ -19835,6 +20742,17 @@ FS.HUD = (function () {
       });
       gps.update(windTime, activeActor, gpsTarget);
       var gpsHudInfo = gps.getHudInfo();
+      if (!player.onFoot && aiWorker) {
+        var curAiJob = aiWorker.getJobInfo(vehicles.activeVehicleId);
+        if (curAiJob && curAiJob.kind === 'goto') {
+          gpsHudInfo.aiDriving = true;
+          gpsHudInfo.route = aiWorker.getRoute(vehicles.activeVehicleId);
+        }
+      }
+      if (customWp && gpsHudInfo.arrived && !customWp._arrivedNotified) {
+        customWp._arrivedNotified = true;
+        FS.HUD.toast('📍 已抵達導航地點：' + customWp.name, 'success');
+      }
 
       FS.HUD.updateStoryTracker(FS.Story.getTrackerInfo());
       if (FS.Orders) FS.HUD.updateOrderCard(FS.Orders.getHudInfo());
@@ -19854,6 +20772,7 @@ FS.HUD = (function () {
       FS.HUD.updateFieldProgress(nearField ? fieldSystem.getFieldStats(nearField.id) : null);
       var dashState = player.onFoot ? player.getDashboardState() : vehicles.getDashboardState();
       if (!player.onFoot && aiWorker) dashState.aiJob = aiWorker.getJobInfo(vehicles.activeVehicleId);
+      if (!player.onFoot && customWp && !dashState.aiJob) dashState.pendingWaypoint = customWp.name;
       FS.HUD.updateDashboard(dashState, cfg.CAMERA_MODES[cameraMode]);
       var animalHit = animals ? animals.findNearestInteractable(activeActor) : null;
       var fishPrompt = (fishing && (fishing.phase !== 'idle' || (player.onFoot && fishing.isNearDock(player))))
@@ -20384,6 +21303,55 @@ FS.HUD = (function () {
       assert('Audio independent volume sliders clamp, persist, and reset cleanly',
         volOk,
         'M=' + vAfter.master + ' B=' + vAfter.bgm + ' S=' + vAfter.sfx);
+      // 27) 放大互動地圖座標換算與自訂 GPS 導航標記
+      var mw = FS.HUD.mapCanvasToWorld(300, 300, 600, 600);
+      var mwCorner = FS.HUD.mapCanvasToWorld(600, 0, 600, 600);
+      var wpSet = gps.setCustomWaypoint(40, -14, '烘焙坊');
+      gps.update(1.0, vehicles.tractor, gps.getCustomWaypoint());
+      var wpHud = gps.getHudInfo();
+      gps.clearCustomWaypoint();
+      var mapOk = Math.abs(mw.x) < 0.01 && Math.abs(mw.z) < 0.01 &&
+                  mwCorner.x === 104 && mwCorner.z === -104 &&
+                  wpSet.id === 'custom' && wpHud.isCustom === true &&
+                  wpHud.targetX === 40 && wpHud.targetZ === -14 &&
+                  gps.getCustomWaypoint() === null;
+      assert('Interactive enlarged map click-to-navigate waypoint & coord conversion',
+        mapOk,
+        'center=(' + mw.x + ',' + mw.z + ') wp=' + wpHud.name);
+      // 28) 點擊地圖後 AI A* 避障自動駕駛抵達目標點並停車
+      vehicles.resetAllToYard();
+      vehicles.tractor.attachedId = null;
+      vehicles.tractor.fuel = vehicles.tractor.fuelCapacity;
+      var gotoRes = aiWorker.startDriveTo('tractor', vehicles, 39.5, -8.3, '烘焙坊', world.getColliders());
+      var gotoArrived = false;
+      for (var gs = 0; gs < 1800 && aiWorker.isActive('tractor'); gs++) {
+        aiWorker.update(0.05, vehicles, fieldSystem, null, {
+          onArriveGoto: function () { gotoArrived = true; }
+        });
+      }
+      var gotoDist = Math.hypot(vehicles.tractor.x - 39.5, vehicles.tractor.z - (-8.3));
+      assert('AI auto-drive navigates around colliders and arrives at map waypoint',
+        gotoRes.ok && gotoArrived && gotoDist < 7.5 && vehicles.tractor.speed === 0 && !aiWorker.isActive('tractor'),
+        'wps=' + (gotoRes.waypoints || 0) + ' arrived=' + gotoArrived + ' dist=' + gotoDist.toFixed(1) + 'm');
+      // 29) 橫跨釣魚池測試：從西岸開往東岸必須完全繞開魚塘水面！
+      vehicles.tractor.x = -20; vehicles.tractor.z = 60; vehicles.tractor.yaw = Math.PI * 0.5;
+      vehicles.tractor.fuel = vehicles.tractor.fuelCapacity;
+      var pdRef = FS.Fishing.POND;
+      var pondRes = aiWorker.startDriveTo('tractor', vehicles, 20, 60, '東岸測試', world.getColliders());
+      var hitWater = false;
+      var minPondEll = 999;
+      for (var ps = 0; ps < 2000 && aiWorker.isActive('tractor'); ps++) {
+        aiWorker.update(0.05, vehicles, fieldSystem, null, {});
+        var pex = (vehicles.tractor.x - pdRef.x) / pdRef.rx;
+        var pez = (vehicles.tractor.z - pdRef.z) / pdRef.rz;
+        var ell = Math.sqrt(pex * pex + pez * pez);
+        if (ell < minPondEll) minPondEll = ell;
+        if (ell < 0.98) hitWater = true;
+      }
+      var pondDistEnd = Math.hypot(vehicles.tractor.x - 20, vehicles.tractor.z - 60);
+      assert('AI auto-drive detours completely around fishing pond water',
+        pondRes.ok && !hitWater && pondDistEnd < 7.5,
+        'wps=' + (pondRes.waypoints || 0) + ' minEll=' + minPondEll.toFixed(2) + ' endDist=' + pondDistEnd.toFixed(1) + 'm');
       vehicles.upgrades.turbo_flame = false;
       vehicles.upgrades.nitro_system = false;
       vehicles.nitroActive = false;
@@ -20463,6 +21431,36 @@ FS.HUD = (function () {
         FS.HUD.toast(next ? '🎵 背景音樂已開啟' : '背景音樂已關閉');
       },
       onToggleSettings: toggleSettings,
+      onToggleMap: toggleMap,
+      onMapNavigate: function (x, z, label) {
+        if (!gps) return;
+        FS.Audio.unlock();
+        var wp = gps.setCustomWaypoint(x, z, label);
+        // 點選新目標只設定導航點，不立即開車；若原本正在舊導航行駛則先暫停待命
+        if (aiWorker && player && !player.onFoot) {
+          var prevJob = aiWorker.getJobInfo(vehicles.activeVehicleId);
+          if (prevJob && prevJob.kind === 'goto') aiWorker.stop(vehicles.activeVehicleId, vehicles);
+        }
+        FS.Audio.playClick();
+        FS.HUD.toast('🧭 已設定導航「' + wp.name + '」！回到畫面按 X 或點「🤖 AI 前往」出發', 'success');
+      },
+      onStopMapAi: function () {
+        if (!aiWorker || (player && player.onFoot)) return;
+        if (aiWorker.stop(vehicles.activeVehicleId, vehicles)) {
+          FS.Audio.playClick();
+          FS.HUD.toast('已停止 AI 自動駕駛');
+        }
+      },
+      onClearWaypoint: function () {
+        if (!gps) return;
+        gps.clearCustomWaypoint();
+        if (aiWorker && !player.onFoot) {
+          var jInfo = aiWorker.getJobInfo(vehicles.activeVehicleId);
+          if (jInfo && jInfo.kind === 'goto') aiWorker.stop(vehicles.activeVehicleId, vehicles);
+        }
+        FS.Audio.playClick();
+        FS.HUD.toast('已恢復自動故事／任務導航');
+      },
       onVolumeChange: function (channel, val) {
         FS.Audio.unlock();
         if (channel === 'master') {
@@ -20777,6 +21775,13 @@ FS.HUD = (function () {
       }
       if (window.location.search.indexOf('opensettings=1') !== -1) {
         FS.HUD.openSettings(FS.Audio.getVolumes());
+      }
+      if (window.location.search.indexOf('openmap=1') !== -1) {
+        if (gps) gps.setCustomWaypoint(56, -44, '加油站');
+        var initMapEnts = vehicles.getMinimapEntities();
+        var initGpsInfo = gps.getHudInfo();
+        FS.HUD.openMap();
+        FS.HUD.updateMinimap(fieldSystem, initMapEnts, initGpsInfo);
       }
       if (window.location.search.indexOf('openfish=1') !== -1 && fishing) {
         // 示範幾種已釣獲魚類（含黃金錦鯉與破膠鞋）供截圖檢查
