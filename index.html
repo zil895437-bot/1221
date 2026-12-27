@@ -1677,6 +1677,143 @@ html, body {
   color: #8bf580;
 }
 
+/* ===== 齒輪按鈕與音量滑桿設定彈窗 ===== */
+.gear-btn {
+  padding: 4px 7px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+#settings-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 9, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 44;
+  backdrop-filter: blur(4px);
+}
+
+.settings-card {
+  width: min(460px, 92vw);
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.vol-row {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.vol-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.vol-label {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f3f7f0;
+}
+
+.vol-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vol-val {
+  min-width: 42px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe08a;
+  font-variant-numeric: tabular-nums;
+}
+
+.vol-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+
+.vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f3c44b;
+  border: 2px solid #fff6d6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.vol-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.vol-slider.bgm::-webkit-slider-thumb {
+  background: #ffbe4d;
+  border-color: #fff3cc;
+}
+
+.vol-slider.sfx::-webkit-slider-thumb {
+  background: #6de06a;
+  border-color: #e9ffe8;
+}
+
+.vol-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f3c44b;
+  border: 2px solid #fff6d6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.vol-slider.bgm::-moz-range-thumb {
+  background: #ffbe4d;
+}
+
+.vol-slider.sfx::-moz-range-thumb {
+  background: #6de06a;
+}
+
+.vol-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.settings-note {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: rgba(105, 201, 95, 0.1);
+  border: 1px solid rgba(105, 201, 95, 0.28);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #c8ebc4;
+}
+
 </style>
 </head>
 <body>
@@ -1716,6 +1853,7 @@ html, body {
         <button id="btn-open-workshop" class="chip-btn accent" title="開啟農場烘焙加工坊">🥧 加工</button>
         <button id="btn-mute" class="chip-btn">音效開</button>
         <button id="btn-bgm" class="chip-btn accent" title="按 N 開關背景音樂">音樂開</button>
+        <button id="btn-settings" class="chip-btn gear-btn" title="音量滑桿設定">⚙️</button>
       </div>
       <div class="prices-row" style="justify-content:space-between;align-items:center;">
         <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;">
@@ -2013,6 +2151,61 @@ html, body {
         </div>
       </div>
       <div id="workshop-body"></div>
+    </div>
+  </div>
+
+  <!-- 音量與音效設定彈窗 (齒輪按鈕) -->
+  <div id="settings-modal" class="hidden">
+    <div class="shop-card settings-card">
+      <div class="shop-header">
+        <h2>⚙️ 音量與音效設定</h2>
+        <button id="btn-close-settings" class="btn btn-secondary btn-small">關閉</button>
+      </div>
+      <div class="settings-body">
+        <div class="vol-row">
+          <div class="vol-head">
+            <span class="vol-label">🔊 總音量（Master）</span>
+            <div class="vol-head-right">
+              <span id="vol-master-val" class="vol-val">100%</span>
+              <button id="btn-settings-mute" class="chip-btn">已開啟</button>
+            </div>
+          </div>
+          <input id="slider-master" class="vol-slider" type="range" min="0" max="150" step="5" value="100" />
+          <div class="vol-hint">同時控制背景音樂與所有音效（按 M 快速靜音）</div>
+        </div>
+
+        <div class="vol-row">
+          <div class="vol-head">
+            <span class="vol-label">🎵 背景音樂音量（BGM）</span>
+            <div class="vol-head-right">
+              <span id="vol-bgm-val" class="vol-val">100%</span>
+              <button id="btn-settings-bgm" class="chip-btn accent">音樂開</button>
+            </div>
+          </div>
+          <input id="slider-bgm" class="vol-slider bgm" type="range" min="0" max="150" step="5" value="100" />
+          <div class="vol-hint">鄉村木吉他與四季主旋律（按 N 快速開關）</div>
+        </div>
+
+        <div class="vol-row">
+          <div class="vol-head">
+            <span class="vol-label">🚜 引擎／作業／環境音效（SFX）</span>
+            <div class="vol-head-right">
+              <span id="vol-sfx-val" class="vol-val">100%</span>
+              <button id="btn-test-sfx" class="chip-btn green">試聽音效</button>
+            </div>
+          </div>
+          <input id="slider-sfx" class="vol-slider sfx" type="range" min="0" max="150" step="5" value="100" />
+          <div class="vol-hint">控制柴油引擎、翻土收割、卸糧、雨聲、氮氣噴射、營火與提示音</div>
+        </div>
+
+        <div class="settings-note">
+          💡 調整後會自動儲存於瀏覽器，下次開啟遊戲也會記得你的設定；拉超過 100% 仍有防破音保護。
+        </div>
+      </div>
+      <div class="shop-footer">
+        <button id="btn-reset-volumes" class="btn btn-secondary btn-small">恢復預設音量 (100%)</button>
+        <button id="btn-done-settings" class="btn btn-primary btn-small">完成</button>
+      </div>
     </div>
   </div>
 
@@ -6591,6 +6784,7 @@ window.FS = window.FS || {};
 FS.Audio = (function () {
   var ctx = null;
   var masterGain = null;
+  var sfxGain = null;
   var engineOsc = null;
   var engineSub = null;
   var engineFilter = null;
@@ -6611,6 +6805,58 @@ FS.Audio = (function () {
   var unlocked = false;
   var muted = false;
 
+  // 獨立音量偏好（1.0 = 預設 100%，可調 0%～150%）
+  var PREF_KEY = 'fieldmaster3d_audio_v1';
+  var BASE_MASTER_GAIN = 0.88;
+  var masterVol = 1.0;
+  var bgmVol = 1.0;
+  var sfxVol = 1.0;
+
+  function clampVol(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return 1.0;
+    return Math.max(0, Math.min(1.5, Math.round(n * 100) / 100));
+  }
+
+  function loadPrefs() {
+    try {
+      var raw = localStorage.getItem(PREF_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && typeof d === 'object') {
+        if (typeof d.master === 'number') masterVol = clampVol(d.master);
+        if (typeof d.bgm === 'number') bgmVol = clampVol(d.bgm);
+        if (typeof d.sfx === 'number') sfxVol = clampVol(d.sfx);
+      }
+    } catch (e) {}
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        master: masterVol,
+        bgm: bgmVol,
+        sfx: sfxVol
+      }));
+    } catch (e) {}
+  }
+
+  function applyGainTargets(ramp) {
+    if (!ctx) return;
+    var tc = ramp !== undefined ? ramp : 0.04;
+    if (masterGain) {
+      masterGain.gain.setTargetAtTime(muted ? 0 : masterVol * BASE_MASTER_GAIN, ctx.currentTime, tc);
+    }
+    if (bgmGain) {
+      bgmGain.gain.setTargetAtTime(bgmEnabled ? bgmVol : 0, ctx.currentTime, tc);
+    }
+    if (sfxGain) {
+      sfxGain.gain.setTargetAtTime(sfxVol, ctx.currentTime, tc);
+    }
+  }
+
+  loadPrefs();
+
   function createNoiseBuffer(audioCtx) {
     var len = audioCtx.sampleRate * 2;
     var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -6628,7 +6874,7 @@ FS.Audio = (function () {
     try {
       ctx = new AudioCtx();
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0 : 0.88;
+      masterGain.gain.value = muted ? 0 : masterVol * BASE_MASTER_GAIN;
       if (ctx.createDynamicsCompressor) {
         var limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -8;
@@ -6641,6 +6887,11 @@ FS.Audio = (function () {
       } else {
         masterGain.connect(ctx.destination);
       }
+
+      // 獨立音效與環境匯流排（引擎／作業／卸糧／雨聲／氮氣／營火／提示音）
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = sfxVol;
+      sfxGain.connect(masterGain);
 
       // 引擎低頻柴油聲
       engineFilter = ctx.createBiquadFilter();
@@ -6661,7 +6912,7 @@ FS.Audio = (function () {
       engineOsc.connect(engineFilter);
       engineSub.connect(engineFilter);
       engineFilter.connect(engineGain);
-      engineGain.connect(masterGain);
+      engineGain.connect(sfxGain);
       engineOsc.start();
       engineSub.start();
 
@@ -6681,7 +6932,7 @@ FS.Audio = (function () {
 
       workSrc.connect(workFilter);
       workFilter.connect(workNoiseGain);
-      workNoiseGain.connect(masterGain);
+      workNoiseGain.connect(sfxGain);
       workSrc.start();
 
       // 卸糧穀粒傾瀉聲
@@ -6699,7 +6950,7 @@ FS.Audio = (function () {
 
       pourSrc.connect(pourFilter);
       pourFilter.connect(pourNoiseGain);
-      pourNoiseGain.connect(masterGain);
+      pourNoiseGain.connect(sfxGain);
       pourSrc.start();
 
       // 柔和雨聲（帶通濾波雜訊）
@@ -6716,7 +6967,7 @@ FS.Audio = (function () {
 
       rainSrc.connect(rainFilter);
       rainFilter.connect(rainNoiseGain);
-      rainNoiseGain.connect(masterGain);
+      rainNoiseGain.connect(sfxGain);
       rainSrc.start();
 
       // 氮氣藍火噴射爆衝音效
@@ -6734,7 +6985,7 @@ FS.Audio = (function () {
 
       nitroSrc.connect(nitroFilter);
       nitroFilter.connect(nitroNoiseGain);
-      nitroNoiseGain.connect(masterGain);
+      nitroNoiseGain.connect(sfxGain);
       nitroSrc.start();
 
       // 營火溫暖劈啪柴火底噪（靠近營火時輕輕響起）
@@ -6751,7 +7002,7 @@ FS.Audio = (function () {
 
       fireSrc.connect(fireFilter);
       fireFilter.connect(campfireNoiseGain);
-      campfireNoiseGain.connect(masterGain);
+      campfireNoiseGain.connect(sfxGain);
       fireSrc.start();
 
       // 鄉村農場背景音樂匯流排（溫暖木吉他＋貝斯＋田園主旋律）
@@ -6760,7 +7011,7 @@ FS.Audio = (function () {
       bgmFilter.frequency.value = 2100;
 
       bgmGain = ctx.createGain();
-      bgmGain.gain.value = bgmEnabled ? 1.0 : 0;
+      bgmGain.gain.value = bgmEnabled ? bgmVol : 0;
 
       bgmFilter.connect(bgmGain);
       bgmGain.connect(masterGain);
@@ -6889,9 +7140,7 @@ FS.Audio = (function () {
 
   function setBgmEnabled(val) {
     bgmEnabled = !!val;
-    if (bgmGain && ctx) {
-      bgmGain.gain.setTargetAtTime(bgmEnabled ? 1.0 : 0, ctx.currentTime, 0.08);
-    }
+    applyGainTargets(0.06);
     if (bgmEnabled && unlocked) startBgmScheduler();
   }
 
@@ -6918,13 +7167,54 @@ FS.Audio = (function () {
 
   function setMuted(val) {
     muted = !!val;
-    if (masterGain && ctx) {
-      masterGain.gain.setTargetAtTime(muted ? 0 : 0.88, ctx.currentTime, 0.05);
-    }
+    applyGainTargets(0.04);
+  }
+
+  function setMasterVolume(val) {
+    masterVol = clampVol(val);
+    savePrefs();
+    applyGainTargets(0.03);
+    return masterVol;
+  }
+
+  function setBgmVolume(val) {
+    bgmVol = clampVol(val);
+    savePrefs();
+    applyGainTargets(0.03);
+    return bgmVol;
+  }
+
+  function setSfxVolume(val) {
+    sfxVol = clampVol(val);
+    savePrefs();
+    applyGainTargets(0.03);
+    return sfxVol;
+  }
+
+  function resetVolumes() {
+    masterVol = 1.0;
+    bgmVol = 1.0;
+    sfxVol = 1.0;
+    muted = false;
+    bgmEnabled = true;
+    savePrefs();
+    applyGainTargets(0.05);
+    if (unlocked) startBgmScheduler();
+    return getVolumes();
+  }
+
+  function getVolumes() {
+    return {
+      master: masterVol,
+      bgm: bgmVol,
+      sfx: sfxVol,
+      muted: muted,
+      bgmEnabled: bgmEnabled
+    };
   }
 
   function playTone(freq, endFreq, duration, type, volume) {
-    if (!ctx || !unlocked || muted) return;
+    if (!ctx || !unlocked || muted || !sfxGain) return;
     try {
       var now = ctx.currentTime;
       var osc = ctx.createOscillator();
@@ -6938,7 +7228,7 @@ FS.Audio = (function () {
       g.gain.linearRampToValueAtTime(volume || 0.2, now + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       osc.connect(g);
-      g.connect(masterGain);
+      g.connect(sfxGain);
       osc.start(now);
       osc.stop(now + duration + 0.02);
     } catch (e) {}
@@ -6953,6 +7243,18 @@ FS.Audio = (function () {
     isBgmEnabled: function () { return bgmEnabled; },
     setBgmSeason: setBgmSeason,
     isBgmRunning: function () { return !!bgmTimer && bgmEnabled; },
+    setMasterVolume: setMasterVolume,
+    getMasterVolume: function () { return masterVol; },
+    setBgmVolume: setBgmVolume,
+    getBgmVolume: function () { return bgmVol; },
+    setSfxVolume: setSfxVolume,
+    getSfxVolume: function () { return sfxVol; },
+    resetVolumes: resetVolumes,
+    getVolumes: getVolumes,
+    playTestSfx: function () {
+      playTone(440, 587.3, 0.1, 'triangle', 0.22);
+      setTimeout(function () { playTone(659.2, 880, 0.18, 'sine', 0.2); }, 95);
+    },
 
     updateEngine: function (active, vehicleType, speedRatio, isWorking, workType) {
       if (!ctx || !unlocked || !engineGain) return;
@@ -16921,6 +17223,20 @@ FS.HUD = (function () {
       workshopBody: $('workshop-body'),
       btnMute: $('btn-mute'),
       btnBgm: $('btn-bgm'),
+      btnSettings: $('btn-settings'),
+      settingsModal: $('settings-modal'),
+      btnCloseSettings: $('btn-close-settings'),
+      btnDoneSettings: $('btn-done-settings'),
+      btnSettingsMute: $('btn-settings-mute'),
+      btnSettingsBgm: $('btn-settings-bgm'),
+      btnTestSfx: $('btn-test-sfx'),
+      btnResetVolumes: $('btn-reset-volumes'),
+      sliderMaster: $('slider-master'),
+      sliderBgm: $('slider-bgm'),
+      sliderSfx: $('slider-sfx'),
+      volMasterVal: $('vol-master-val'),
+      volBgmVal: $('vol-bgm-val'),
+      volSfxVal: $('vol-sfx-val'),
       btnOpenFishing: $('btn-open-fishing'),
       btnDayNight: $('btn-daynight'),
       fishingModal: $('fishing-modal'),
@@ -17064,6 +17380,49 @@ FS.HUD = (function () {
         if (callbacks.onToggleBgm) callbacks.onToggleBgm();
       });
     }
+    if (els.btnSettings) {
+      els.btnSettings.addEventListener('click', function () {
+        if (callbacks.onToggleSettings) callbacks.onToggleSettings();
+      });
+    }
+    if (els.btnCloseSettings) els.btnCloseSettings.addEventListener('click', closeSettings);
+    if (els.btnDoneSettings) els.btnDoneSettings.addEventListener('click', closeSettings);
+    if (els.settingsModal) {
+      els.settingsModal.addEventListener('click', function (e) {
+        if (e.target === els.settingsModal) closeSettings();
+      });
+    }
+    if (els.btnSettingsMute) {
+      els.btnSettingsMute.addEventListener('click', function () {
+        if (callbacks.onToggleMute) callbacks.onToggleMute();
+      });
+    }
+    if (els.btnSettingsBgm) {
+      els.btnSettingsBgm.addEventListener('click', function () {
+        if (callbacks.onToggleBgm) callbacks.onToggleBgm();
+      });
+    }
+    if (els.btnTestSfx) {
+      els.btnTestSfx.addEventListener('click', function () {
+        if (callbacks.onTestSfx) callbacks.onTestSfx();
+      });
+    }
+    if (els.btnResetVolumes) {
+      els.btnResetVolumes.addEventListener('click', function () {
+        if (callbacks.onResetVolumes) callbacks.onResetVolumes();
+      });
+    }
+    function bindVolSlider(sliderEl, valEl, channel) {
+      if (!sliderEl) return;
+      sliderEl.addEventListener('input', function () {
+        var pct = Math.max(0, Math.min(150, parseInt(sliderEl.value, 10) || 0));
+        if (valEl) valEl.textContent = pct + '%';
+        if (callbacks.onVolumeChange) callbacks.onVolumeChange(channel, pct / 100);
+      });
+    }
+    bindVolSlider(els.sliderMaster, els.volMasterVal, 'master');
+    bindVolSlider(els.sliderBgm, els.volBgmVal, 'bgm');
+    bindVolSlider(els.sliderSfx, els.volSfxVal, 'sfx');
     if (els.btnOpenFishing) {
       els.btnOpenFishing.addEventListener('click', function () {
         if (callbacks.onToggleFishing) callbacks.onToggleFishing();
@@ -18138,8 +18497,43 @@ FS.HUD = (function () {
     return els.workshopModal && !els.workshopModal.classList.contains('hidden');
   }
 
+  function syncSettingsUI(vols) {
+    if (!vols) return;
+    var mp = Math.round((vols.master !== undefined ? vols.master : 1) * 100);
+    var bp = Math.round((vols.bgm !== undefined ? vols.bgm : 1) * 100);
+    var sp = Math.round((vols.sfx !== undefined ? vols.sfx : 1) * 100);
+    if (els.sliderMaster) els.sliderMaster.value = String(mp);
+    if (els.sliderBgm) els.sliderBgm.value = String(bp);
+    if (els.sliderSfx) els.sliderSfx.value = String(sp);
+    if (els.volMasterVal) els.volMasterVal.textContent = mp + '%';
+    if (els.volBgmVal) els.volBgmVal.textContent = bp + '%';
+    if (els.volSfxVal) els.volSfxVal.textContent = sp + '%';
+    if (els.btnSettingsMute) {
+      els.btnSettingsMute.textContent = vols.muted ? '已靜音' : '已開啟';
+      els.btnSettingsMute.className = 'chip-btn' + (vols.muted ? '' : ' green');
+    }
+    if (els.btnSettingsBgm) {
+      els.btnSettingsBgm.textContent = vols.bgmEnabled ? '音樂開' : '音樂關';
+      els.btnSettingsBgm.className = 'chip-btn' + (vols.bgmEnabled ? ' accent' : '');
+    }
+  }
+
+  function openSettings(vols) {
+    if (!els.settingsModal) return;
+    syncSettingsUI(vols);
+    els.settingsModal.classList.remove('hidden');
+  }
+
+  function closeSettings() {
+    if (els.settingsModal) els.settingsModal.classList.add('hidden');
+  }
+
+  function isSettingsOpen() {
+    return els.settingsModal && !els.settingsModal.classList.contains('hidden');
+  }
+
   function isAnyModalOpen() {
-    return isShopOpen() || isDialogueOpen() || isStoryLogOpen() || isEndingOpen() || isFishingOpen() || isWorkshopOpen();
+    return isShopOpen() || isDialogueOpen() || isStoryLogOpen() || isEndingOpen() || isFishingOpen() || isWorkshopOpen() || isSettingsOpen();
   }
 
   function updateGPS(info) {
@@ -18210,6 +18604,10 @@ FS.HUD = (function () {
     openWorkshop: openWorkshop,
     closeWorkshop: closeWorkshop,
     isWorkshopOpen: isWorkshopOpen,
+    openSettings: openSettings,
+    closeSettings: closeSettings,
+    isSettingsOpen: isSettingsOpen,
+    syncSettingsUI: syncSettingsUI,
     setFishBiteAlert: setFishBiteAlert,
     updateFishingMiniGame: updateFishingMiniGame,
     showFishCatch: showFishCatch,
@@ -18432,13 +18830,19 @@ FS.HUD = (function () {
   function toggleStoryLog() {
     if (!state.started || FS.HUD.isDialogueOpen()) return;
     if (FS.HUD.isStoryLogOpen()) FS.HUD.closeStoryLog();
-    else FS.HUD.openStoryLog(FS.Story.getLogData());
+    else {
+      FS.HUD.closeSettings();
+      FS.HUD.openStoryLog(FS.Story.getLogData());
+    }
   }
 
   function toggleFishingPanel(tab) {
     if (!state.started || !fishing || FS.HUD.isDialogueOpen()) return;
     if (FS.HUD.isFishingOpen() && !tab) FS.HUD.closeFishingPanel();
-    else FS.HUD.openFishingPanel(fishing.getPanelState(state.cash), tab);
+    else {
+      FS.HUD.closeSettings();
+      FS.HUD.openFishingPanel(fishing.getPanelState(state.cash), tab);
+    }
   }
 
   function toggleWorkshop() {
@@ -18449,7 +18853,21 @@ FS.HUD = (function () {
       FS.HUD.closeShop();
       FS.HUD.closeFishingPanel();
       FS.HUD.closeStoryLog();
+      FS.HUD.closeSettings();
       FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
+    }
+  }
+
+  function toggleSettings() {
+    if (!state.started || FS.HUD.isDialogueOpen()) return;
+    if (FS.HUD.isSettingsOpen()) {
+      FS.HUD.closeSettings();
+    } else {
+      FS.HUD.closeShop();
+      FS.HUD.closeFishingPanel();
+      FS.HUD.closeStoryLog();
+      FS.HUD.closeWorkshop();
+      FS.HUD.openSettings(FS.Audio.getVolumes());
     }
   }
 
@@ -18647,6 +19065,10 @@ FS.HUD = (function () {
     if (FS.HUD.isShopOpen()) {
       FS.HUD.closeShop();
     } else {
+      FS.HUD.closeSettings();
+      FS.HUD.closeWorkshop();
+      FS.HUD.closeFishingPanel();
+      FS.HUD.closeStoryLog();
       FS.HUD.openShop(getShopState());
     }
   }
@@ -18789,6 +19211,7 @@ FS.HUD = (function () {
       FS.HUD.closeShop();
       FS.HUD.closeFishingPanel();
       FS.HUD.closeWorkshop();
+      FS.HUD.closeSettings();
       toggleStoryLog();
       return;
     }
@@ -18797,7 +19220,23 @@ FS.HUD = (function () {
       FS.HUD.closeShop();
       FS.HUD.closeStoryLog();
       FS.HUD.closeWorkshop();
+      FS.HUD.closeSettings();
       toggleFishingPanel();
+      return;
+    }
+
+    if (FS.HUD.isSettingsOpen()) {
+      if (code === 'Escape') FS.HUD.closeSettings();
+      else if (code === 'KeyM') {
+        FS.Audio.setMuted(!FS.Audio.isMuted());
+        FS.HUD.syncSettingsUI(FS.Audio.getVolumes());
+        FS.HUD.toast(FS.Audio.isMuted() ? '已靜音' : '音效已開啟');
+      } else if (code === 'KeyN') {
+        var bNext = !FS.Audio.isBgmEnabled();
+        FS.Audio.setBgmEnabled(bNext);
+        FS.HUD.syncSettingsUI(FS.Audio.getVolumes());
+        FS.HUD.toast(bNext ? '🎵 背景音樂已開啟' : '背景音樂已關閉');
+      }
       return;
     }
 
@@ -18820,6 +19259,7 @@ FS.HUD = (function () {
       FS.HUD.closeFishingPanel();
       FS.HUD.closeStoryLog();
       FS.HUD.closeWorkshop();
+      FS.HUD.closeSettings();
       toggleShop();
       return;
     }
@@ -19917,6 +20357,33 @@ FS.HUD = (function () {
       assert('Bakery workshop crafts all 4 recipes with multiplier & persists save',
         wkOk,
         'crafted=' + (breadRes.ok ? 4 : 0) + ' total=$' + (420 + 680 + Math.round(620 * 1.15) + 280));
+      // 26) 獨立音量滑桿（Master / BGM / SFX）夾值、持久化與重設
+      var prevVols = FS.Audio.getVolumes();
+      FS.Audio.setMasterVolume(2.5);
+      FS.Audio.setBgmVolume(0.35);
+      FS.Audio.setSfxVolume(-0.2);
+      var vAfter = FS.Audio.getVolumes();
+      var savedAudioRaw = '';
+      try { savedAudioRaw = localStorage.getItem('fieldmaster3d_audio_v1') || ''; } catch (e) {}
+      var savedParsed = null;
+      try { savedParsed = JSON.parse(savedAudioRaw); } catch (e) {}
+      var resetVols = FS.Audio.resetVolumes();
+      var volOk = Math.abs(vAfter.master - 1.5) < 0.001 &&
+                  Math.abs(vAfter.bgm - 0.35) < 0.001 &&
+                  Math.abs(vAfter.sfx - 0.0) < 0.001 &&
+                  savedParsed &&
+                  Math.abs(savedParsed.master - 1.5) < 0.001 &&
+                  Math.abs(savedParsed.bgm - 0.35) < 0.001 &&
+                  Math.abs(savedParsed.sfx - 0.0) < 0.001 &&
+                  Math.abs(resetVols.master - 1.0) < 0.001 &&
+                  Math.abs(resetVols.bgm - 1.0) < 0.001 &&
+                  Math.abs(resetVols.sfx - 1.0) < 0.001;
+      FS.Audio.setMasterVolume(prevVols.master);
+      FS.Audio.setBgmVolume(prevVols.bgm);
+      FS.Audio.setSfxVolume(prevVols.sfx);
+      assert('Audio independent volume sliders clamp, persist, and reset cleanly',
+        volOk,
+        'M=' + vAfter.master + ' B=' + vAfter.bgm + ' S=' + vAfter.sfx);
       vehicles.upgrades.turbo_flame = false;
       vehicles.upgrades.nitro_system = false;
       vehicles.nitroActive = false;
@@ -19986,12 +20453,45 @@ FS.HUD = (function () {
       onToggleMute: function () {
         FS.Audio.unlock();
         FS.Audio.setMuted(!FS.Audio.isMuted());
+        FS.HUD.syncSettingsUI(FS.Audio.getVolumes());
       },
       onToggleBgm: function () {
         FS.Audio.unlock();
         var next = !FS.Audio.isBgmEnabled();
         FS.Audio.setBgmEnabled(next);
+        FS.HUD.syncSettingsUI(FS.Audio.getVolumes());
         FS.HUD.toast(next ? '🎵 背景音樂已開啟' : '背景音樂已關閉');
+      },
+      onToggleSettings: toggleSettings,
+      onVolumeChange: function (channel, val) {
+        FS.Audio.unlock();
+        if (channel === 'master') {
+          FS.Audio.setMasterVolume(val);
+          if (val > 0 && FS.Audio.isMuted()) {
+            FS.Audio.setMuted(false);
+          }
+        } else if (channel === 'bgm') {
+          FS.Audio.setBgmVolume(val);
+          if (val > 0 && !FS.Audio.isBgmEnabled()) {
+            FS.Audio.setBgmEnabled(true);
+          }
+        } else if (channel === 'sfx') {
+          FS.Audio.setSfxVolume(val);
+        }
+        FS.HUD.syncSettingsUI(FS.Audio.getVolumes());
+      },
+      onTestSfx: function () {
+        FS.Audio.unlock();
+        if (FS.Audio.isMuted()) FS.Audio.setMuted(false);
+        FS.Audio.playTestSfx();
+        FS.HUD.syncSettingsUI(FS.Audio.getVolumes());
+      },
+      onResetVolumes: function () {
+        FS.Audio.unlock();
+        var r = FS.Audio.resetVolumes();
+        FS.HUD.syncSettingsUI(r);
+        FS.Audio.playTestSfx();
+        FS.HUD.toast('已恢復預設音量（100%）', 'success');
       },
       onToggleFishing: function () { toggleFishingPanel(); },
       onBuyRod: function (id) {
@@ -20274,6 +20774,9 @@ FS.HUD = (function () {
       }
       if (window.location.search.indexOf('openbakery=1') !== -1 && workshop) {
         FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
+      }
+      if (window.location.search.indexOf('opensettings=1') !== -1) {
+        FS.HUD.openSettings(FS.Audio.getVolumes());
       }
       if (window.location.search.indexOf('openfish=1') !== -1 && fishing) {
         // 示範幾種已釣獲魚類（含黃金錦鯉與破膠鞋）供截圖檢查
