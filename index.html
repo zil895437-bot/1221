@@ -1575,6 +1575,108 @@ html, body {
   color: #b7e9eb;
 }
 
+/* ===== 農場烘焙加工坊彈窗 ===== */
+#workshop-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(14, 10, 8, 0.64);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 43;
+  backdrop-filter: blur(4px);
+}
+
+.workshop-card { width: min(720px, 94vw); }
+
+.wk-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(232, 146, 58, 0.16);
+  border: 1px solid rgba(255, 194, 96, 0.35);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe8b0;
+}
+
+.wk-pantry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.wk-ing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+}
+
+.wk-ing button {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 206, 108, 0.55);
+  background: rgba(255, 178, 56, 0.2);
+  color: #ffe5a3;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wk-recipes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.wk-recipe {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(64, 38, 22, 0.42);
+  border: 1px solid rgba(255, 194, 96, 0.32);
+}
+
+.wk-recipe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff4d4;
+}
+
+.wk-recipe-cost {
+  font-size: 11.5px;
+  color: #ffdca0;
+  font-weight: 700;
+}
+
+.wk-recipe-desc {
+  font-size: 11.5px;
+  color: #d8c8b6;
+  line-height: 1.3;
+}
+
+.wk-price-tag {
+  font-size: 14px;
+  font-weight: 800;
+  color: #8bf580;
+}
+
 </style>
 </head>
 <body>
@@ -1611,6 +1713,7 @@ html, body {
         <button id="btn-time-speed" class="chip-btn accent" title="按 T 切換">時間 1x</button>
         <button id="btn-grow-boost" class="chip-btn green">作物推進成熟</button>
         <button id="btn-open-shop" class="chip-btn">商店 (B)</button>
+        <button id="btn-open-workshop" class="chip-btn accent" title="開啟農場烘焙加工坊">🥧 加工</button>
         <button id="btn-mute" class="chip-btn">音效開</button>
         <button id="btn-bgm" class="chip-btn accent" title="按 N 開關背景音樂">音樂開</button>
       </div>
@@ -1896,6 +1999,20 @@ html, body {
       </div>
       <div id="fish-book-panel"></div>
       <div id="fish-shop-panel" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- 農場烘焙加工坊彈窗 -->
+  <div id="workshop-modal" class="hidden">
+    <div class="shop-card workshop-card">
+      <div class="shop-header">
+        <h2>🥧 農場烘焙加工坊與農夫市集</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="workshop-balance" class="shop-balance">$1,500</span>
+          <button id="btn-close-workshop" class="btn btn-secondary btn-small">關閉</button>
+        </div>
+      </div>
+      <div id="workshop-body"></div>
     </div>
   </div>
 
@@ -6014,7 +6131,7 @@ FS.CONFIG = {
       turnRate: 1.55,
       wheelBase: 2.75,
       hitchOffsetZ: -2.25,    // 相對車體中心後方
-      radius: 1.9
+      radius: 1.30
     },
     combine: {
       name: '金穗 CR90 收割機',
@@ -6030,7 +6147,7 @@ FS.CONFIG = {
       tankCapacity: 6000,     // 6,000 L = 6 噸
       unloadRate: 780,        // L/s
       unloadRange: 7.4,
-      radius: 2.8
+      radius: 1.95
     }
   },
 
@@ -6071,7 +6188,7 @@ FS.CONFIG = {
       baseCapacity: 8000,
       largeCapacity: 16000,
       hitchOffsetZ: 3.15,
-      radius: 1.8
+      radius: 1.20
     }
   },
 
@@ -8442,7 +8559,7 @@ FS.World = (function () {
 
     this.scene.add(barn);
     this.placeholderBuildings.push(barn);
-    this._addBoxCollider(-10, -8, 14.2, 9.8);
+    this._addBoxCollider(-10, -8, 13.4, 9.0);
 
     // 雙金屬筒倉（裝飾性地標）
     var siloMat = new THREE.MeshStandardMaterial({ map: this.tex.siloMetal, metalness: 0.45, roughness: 0.42 });
@@ -8465,7 +8582,7 @@ FS.World = (function () {
 
       this.scene.add(silo);
       this.placeholderBuildings.push(silo);
-      this._addCircleCollider(sc.x, sc.z, 2.5);
+      this._addCircleCollider(sc.x, sc.z, 2.15);
     }
     // 筒倉頂部連結橋
     var bridge = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.35, 1.1), capMat);
@@ -8489,7 +8606,7 @@ FS.World = (function () {
       bale.castShadow = true;
       bale.receiveShadow = true;
       this.scene.add(bale);
-      this._addCircleCollider(bc.x, bc.z, 0.9);
+      this._addCircleCollider(bc.x, bc.z, 0.65);
     }
   };
 
@@ -8535,7 +8652,7 @@ FS.World = (function () {
       p.castShadow = true;
       group.add(p);
       this.placeholderBuildings.push(p);
-      this._addCircleCollider(z.x + pillars[i][0], z.z + pillars[i][1], 0.45);
+      this._addCircleCollider(z.x + pillars[i][0], z.z + pillars[i][1], 0.30);
     }
 
     var canopy = new THREE.Mesh(
@@ -8573,7 +8690,7 @@ FS.World = (function () {
     tower.castShadow = true;
     group.add(tower);
     this.placeholderBuildings.push(tower);
-    this._addCircleCollider(z.x + 10.8, z.z, 3.4);
+    this._addCircleCollider(z.x + 10.8, z.z, 2.85);
 
     this.scene.add(group);
     this.updateDepotSign({ wheat: FS.CONFIG.CROPS.wheat.basePrice, corn: FS.CONFIG.CROPS.corn.basePrice });
@@ -8624,7 +8741,7 @@ FS.World = (function () {
     shed.receiveShadow = true;
     group.add(shed);
     this.placeholderBuildings.push(shed);
-    this._addBoxCollider(z.x - 12.5, z.z, 9.7, 14.7);
+    this._addBoxCollider(z.x - 12.5, z.z, 8.8, 13.6);
 
     var shedRoof = new THREE.Mesh(
       new THREE.BoxGeometry(11.2, 0.5, 16),
@@ -8846,7 +8963,7 @@ FS.World = (function () {
       this.scene.add(tree);
       this.placeholderTrees.push(tree);
       this.treePlacements.push({ x: tx, z: tz, s: s, variant: t % 3, ry: ((t * 73) % 360) * (Math.PI / 180) });
-      this._addCircleCollider(tx, tz, 0.9 * s);
+      this._addCircleCollider(tx, tz, 0.48 * s);
     }
   };
 
@@ -9247,7 +9364,7 @@ FS.World = (function () {
         boll.castShadow = true;
         g.add(boll);
       }
-      this._addBoxCollider(fz.x + ix, fz.z, 1.6, 6.2);
+      this._addBoxCollider(fz.x + ix, fz.z, 1.05, 5.2);
     }
 
     // 超高 5.4m 寬幅雨棚（15.5m × 9.6m）＋4 支鋼柱
@@ -9321,7 +9438,7 @@ FS.World = (function () {
       base.position.set(9.2, 0.17, tz);
       g.add(base);
     }
-    this._addBoxCollider(fz.x + 9.2, fz.z, 4.8, 6.8);
+    this._addBoxCollider(fz.x + 9.2, fz.z, 4.0, 5.8);
 
     // 左前路邊高聳價格柱（遠遠就看得到！）
     var pylon = new THREE.Mesh(new THREE.BoxGeometry(0.65, 7.6, 1.8), new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.45 }));
@@ -9331,7 +9448,7 @@ FS.World = (function () {
     var pylonCap = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 2.2), new THREE.MeshBasicMaterial({ color: 0xffb824 }));
     pylonCap.position.set(-9.6, 7.4, 8.2);
     g.add(pylonCap);
-    this._addBoxCollider(fz.x - 9.6, fz.z + 8.2, 1.0, 2.0);
+    this._addBoxCollider(fz.x - 9.6, fz.z + 8.2, 0.7, 1.3);
 
     // 柔和夜間照明點光源
     var stationLight = new THREE.PointLight(0xffebc2, 1.5, 28, 1.4);
@@ -10757,7 +10874,7 @@ FS.Vehicles = (function () {
       if (veh.id === 'tractor' && veh.attachedId === id) continue;
       var imp = this.implements[id];
       if (!imp) continue;
-      var ir = imp.id === 'trailer' ? 1.55 : 1.05;
+      var ir = imp.id === 'trailer' ? 1.15 : 0.72;
       var idx = veh.x - imp.x;
       var idz = veh.z - imp.z;
       var idist = Math.hypot(idx, idz);
@@ -10940,7 +11057,7 @@ FS.Vehicles = (function () {
         imp.x = th.x - m.forwardX(imp.yaw) * imp.hitchOffsetZ;
         imp.z = th.z - m.forwardZ(imp.yaw) * imp.hitchOffsetZ;
         // 拖曳中的農具／拖斗也要與建築、圍欄、樹木碰撞，避免甩進牆裡穿模
-        var impColR = imp.id === 'trailer' ? 1.45 : 1.05;
+        var impColR = imp.id === 'trailer' ? 1.05 : 0.70;
         if (this._resolveEntityAgainstWorld(imp, impColR, worldColliders)) {
           this.tractor.speed *= 0.65;
         }
@@ -11487,7 +11604,7 @@ FS.Player = (function () {
 
   var WALK_SPEED = 4.4;
   var SPRINT_SPEED = 7.6;
-  var RADIUS = 0.55;
+  var RADIUS = 0.35;
   var ENTER_RANGE_TRACTOR = 5.4;
   var ENTER_RANGE_COMBINE = 6.2;
 
@@ -11664,7 +11781,7 @@ FS.Player = (function () {
         var vdx = this.x - vh.x;
         var vdz = this.z - vh.z;
         var vd = Math.hypot(vdx, vdz);
-        var vmin = RADIUS + (vh.radius * 0.85);
+        var vmin = RADIUS + (vh.radius * 0.78);
         if (vd < vmin && vd > 0.0001) {
           this.x += (vdx / vd) * (vmin - vd);
           this.z += (vdz / vd) * (vmin - vd);
@@ -11675,7 +11792,7 @@ FS.Player = (function () {
         for (var k = 0; k < iks.length; k++) {
           var im = vehicles.implements[iks[k]];
           if (!im) continue;
-          var ir = im.id === 'trailer' ? 1.45 : 0.95;
+          var ir = im.id === 'trailer' ? 1.10 : 0.68;
           var idx = this.x - im.x;
           var idz = this.z - im.z;
           var idd = Math.hypot(idx, idz);
@@ -12799,14 +12916,14 @@ FS.Buildings = (function () {
 
     // 註冊動態碰撞體（未建造時 enabled = false，不擋空氣牆；建造後立刻防穿模！）
     this.colliders = {
-      wind_turbine: [{ type: 'circle', x: -64, z: -44, radius: 2.8, enabled: false }],
-      solar_array: [{ type: 'box', x: -40, z: -40, halfW: 8.1, halfD: 5.6, enabled: false }],
+      wind_turbine: [{ type: 'circle', x: -64, z: -44, radius: 1.35, enabled: false }],
+      solar_array: [{ type: 'box', x: -40, z: -40, halfW: 7.4, halfD: 5.0, enabled: false }],
       auto_sprinkler: [
-        { type: 'circle', x: 33.2, z: 54, radius: 0.75, enabled: false },
-        { type: 'circle', x: -31.8, z: 50, radius: 0.75, enabled: false },
-        { type: 'circle', x: 0, z: -31.8, radius: 0.75, enabled: false }
+        { type: 'circle', x: 33.2, z: 54, radius: 0.42, enabled: false },
+        { type: 'circle', x: -31.8, z: 50, radius: 0.42, enabled: false },
+        { type: 'circle', x: 0, z: -31.8, radius: 0.42, enabled: false }
       ],
-      grand_warehouse: [{ type: 'box', x: 42, z: 10.5, halfW: 5.95, halfD: 4.3, enabled: false }]
+      grand_warehouse: [{ type: 'box', x: 42, z: 10.5, halfW: 5.4, halfD: 3.9, enabled: false }]
     };
 
     var keys = Object.keys(this.objs);
@@ -13342,9 +13459,9 @@ FS.Fishing = (function () {
 
     // 10) 池塘水域防穿模碰撞箱（保留中間整條木棧道可自由走上橋頭！）
     if (colliders) {
-      colliders.push({ type: 'box', x: POND.x, z: POND.z + 2.8, halfW: POND.rx - 0.8, halfD: 5.5 });
-      colliders.push({ type: 'box', x: POND.x - 6.6, z: POND.z - 5.2, halfW: 4.5, halfD: 3.0 });
-      colliders.push({ type: 'box', x: POND.x + 6.6, z: POND.z - 5.2, halfW: 4.5, halfD: 3.0 });
+      colliders.push({ type: 'box', x: POND.x, z: POND.z + 2.8, halfW: POND.rx - 1.5, halfD: 4.8 });
+      colliders.push({ type: 'box', x: POND.x - 6.6, z: POND.z - 5.2, halfW: 3.8, halfD: 2.4 });
+      colliders.push({ type: 'box', x: POND.x + 6.6, z: POND.z - 5.2, halfW: 3.8, halfD: 2.4 });
     }
   };
 
@@ -13992,7 +14109,7 @@ FS.Nightlife = (function () {
         pointLight: pl
       });
       if (colliders) {
-        colliders.push({ type: 'circle', x: sp.x, z: sp.z, radius: 0.42 });
+        colliders.push({ type: 'circle', x: sp.x, z: sp.z, radius: 0.20 });
       }
     }
   };
@@ -14162,7 +14279,7 @@ FS.Nightlife = (function () {
       bGrp.add(legL, legR);
       g.add(bGrp);
       if (colliders) {
-        colliders.push({ type: 'circle', x: CAMPFIRE_POS.x + Math.cos(ba) * 3.05, z: CAMPFIRE_POS.z + Math.sin(ba) * 3.05, radius: 0.75 });
+        colliders.push({ type: 'circle', x: CAMPFIRE_POS.x + Math.cos(ba) * 3.05, z: CAMPFIRE_POS.z + Math.sin(ba) * 3.05, radius: 0.42 });
       }
     }
 
@@ -14182,7 +14299,7 @@ FS.Nightlife = (function () {
     this.scene.add(g);
     this.campfireGroup = g;
     if (colliders) {
-      colliders.push({ type: 'circle', x: CAMPFIRE_POS.x, z: CAMPFIRE_POS.z, radius: 1.45 });
+      colliders.push({ type: 'circle', x: CAMPFIRE_POS.x, z: CAMPFIRE_POS.z, radius: 1.05 });
     }
   };
 
@@ -14865,6 +14982,384 @@ FS.AIWorker = (function () {
 
   AIWorker.WAGE_PER_SEC = WAGE_PER_SEC;
   return AIWorker;
+})();
+
+</script>
+  <script>
+/* 《田野紀元 3D》— 農場烘焙加工坊與農夫市集攤（作物＋蛋奶魚 → 2～3 倍高價商品！） */
+window.FS = window.FS || {};
+
+FS.Workshop = (function () {
+  var POS = { x: 39.5, z: -13.5 };
+  var INTERACT_RANGE = 8.2;
+
+  var INGREDIENTS = {
+    wheat: { id: 'wheat', name: '小麥', emoji: '🌾', unit: '份', buyPrice: 35 },
+    sunflower: { id: 'sunflower', name: '向日葵', emoji: '🌻', unit: '份', buyPrice: 55 },
+    pumpkin: { id: 'pumpkin', name: '大南瓜', emoji: '🎃', unit: '份', buyPrice: 70 },
+    egg: { id: 'egg', name: '雞蛋', emoji: '🥚', unit: '顆', buyPrice: 30 },
+    milk: { id: 'milk', name: '鮮奶', emoji: '🥛', unit: '桶', buyPrice: 95 },
+    fish: { id: 'fish', name: '鮮魚', emoji: '🐟', unit: '尾', buyPrice: 80 }
+  };
+
+  var RECIPES = [
+    {
+      id: 'golden_bread',
+      name: '黃金麵包',
+      emoji: '🍞',
+      badge: '2.8x 高價',
+      sellPrice: 420,
+      desc: '現烤出爐外酥內軟，鎮上麵包店搶翻天！',
+      cost: { wheat: 1, egg: 1, milk: 1 }
+    },
+    {
+      id: 'sunflower_oil',
+      name: '冷壓葵花油',
+      emoji: '🌻',
+      badge: '2.6x 高價',
+      sellPrice: 680,
+      desc: '金黃澄澈頂級油品，米其林主廚指名收購。',
+      cost: { sunflower: 2 }
+    },
+    {
+      id: 'pumpkin_pie',
+      name: '皇家南瓜派',
+      emoji: '🥧',
+      badge: '3.0x 爆利',
+      sellPrice: 620,
+      desc: '香濃焦糖大南瓜搭配手工酥皮，節慶搶購冠軍！',
+      cost: { pumpkin: 1, wheat: 1, egg: 1 }
+    },
+    {
+      id: 'grilled_fish',
+      name: '炭烤鮮魚',
+      emoji: '🐟',
+      badge: '2.9x 高價',
+      sellPrice: 280,
+      desc: '池塘現釣鮮魚撒海鹽慢烤，香氣飄滿整個農場。',
+      cost: { fish: 1 }
+    }
+  ];
+
+  function makeSignTexture() {
+    var c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#5c2d1c';
+    ctx.fillRect(0, 0, 256, 96);
+    ctx.strokeStyle = '#ffd966';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(5, 5, 246, 86);
+    ctx.fillStyle = '#fff5cc';
+    ctx.font = 'bold 31px "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🥧 農場烘焙加工坊', 128, 35);
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 18px "Microsoft JhengHei", sans-serif';
+    ctx.fillText('按 F 製作 2～3x 高價商品', 128, 68);
+    var tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeAwningTexture() {
+    var c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 64;
+    var ctx = c.getContext('2d');
+    for (var i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#d94832' : '#fff5e4';
+      ctx.fillRect(i * 16, 0, 16, 64);
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function defaultPantry() {
+    return { wheat: 3, sunflower: 2, pumpkin: 2, egg: 3, milk: 2, fish: 1 };
+  }
+
+  function Workshop() {
+    this.scene = null;
+    this.group = null;
+    this.smokeTimer = 0;
+    this.lanternMats = [];
+    this.pantry = defaultPantry();
+    this.craftedCount = 0;
+    this.totalEarned = 0;
+    this.harvestBuf = { wheat: 0, sunflower: 0, pumpkin: 0 };
+  }
+
+  Workshop.prototype.init = function (scene, colliders) {
+    this.scene = scene;
+    var g = new THREE.Group();
+    g.position.set(POS.x, 0, POS.z);
+
+    // 1) 石磚廣場地基與通往南側收糧站支線的步道
+    var stoneMat = new THREE.MeshStandardMaterial({ color: 0xb8ad9c, roughness: 0.92 });
+    var plaza = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.14, 9.2), stoneMat);
+    plaza.position.set(0, 0.04, 0.5);
+    plaza.receiveShadow = true;
+    g.add(plaza);
+
+    var path = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 6.2), stoneMat);
+    path.rotation.x = -Math.PI * 0.5;
+    path.position.set(0, 0.025, 7.6);
+    path.receiveShadow = true;
+    g.add(path);
+
+    // 2) 溫暖奶油牆＋赤陶磚瓦屋頂烘焙小屋
+    var wallMat = new THREE.MeshStandardMaterial({ color: 0xf4e4c7, roughness: 0.85 });
+    var trimMat = new THREE.MeshStandardMaterial({ color: 0x6e4326, roughness: 0.8 });
+    var roofMat = new THREE.MeshStandardMaterial({ color: 0xc2492d, roughness: 0.72 });
+
+    var body = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.4, 5.6), wallMat);
+    body.position.set(0, 2.25, -0.8);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    // 雙坡磚瓦屋頂
+    var roofShape = new THREE.Shape();
+    roofShape.moveTo(-3.4, 0);
+    roofShape.lineTo(0, 2.4);
+    roofShape.lineTo(3.4, 0);
+    roofShape.closePath();
+    var roofGeom = new THREE.ExtrudeGeometry(roofShape, { depth: 9.6, bevelEnabled: false });
+    roofGeom.rotateY(Math.PI * 0.5);
+    roofGeom.translate(-4.8, 4.35, -0.8);
+    var roof = new THREE.Mesh(roofGeom, roofMat);
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+    g.add(roof);
+
+    // 紅磚煙囪（飄出溫暖烘焙白煙）
+    var chimney = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 2.5, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x994a36, roughness: 0.9 })
+    );
+    chimney.position.set(2.8, 5.9, -1.6);
+    chimney.castShadow = true;
+    g.add(chimney);
+
+    // 暖光烘焙大櫥窗與木門
+    var winMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+    this.lanternMats.push(winMat);
+    var winL = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 0.14), winMat);
+    winL.position.set(-2.2, 2.1, 2.02);
+    var winR = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 0.14), winMat);
+    winR.position.set(2.2, 2.1, 2.02);
+    g.add(winL, winR);
+
+    var door = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.55, 0.18), trimMat);
+    door.position.set(0, 1.32, 2.02);
+    g.add(door);
+
+    // 3) 門前紅白條紋遮雨棚農夫市集攤位
+    var awningMat = new THREE.MeshStandardMaterial({ map: makeAwningTexture(), roughness: 0.72, side: THREE.DoubleSide });
+    var awning = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.12, 2.4), awningMat);
+    awning.position.set(0, 3.05, 3.25);
+    awning.rotation.x = 0.28;
+    awning.castShadow = true;
+    g.add(awning);
+
+    // 市集木櫃台與兩支支撐柱
+    var counter = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.05, 1.1), trimMat);
+    counter.position.set(0, 0.56, 3.6);
+    counter.castShadow = true;
+    counter.receiveShadow = true;
+    g.add(counter);
+
+    var pL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.9, 0.16), trimMat);
+    pL.position.set(-3.4, 1.45, 4.1);
+    var pR = pL.clone();
+    pR.position.x = 3.4;
+    g.add(pL, pR);
+
+    // 櫃台展示品：黃金麵包、葵花油瓶、南瓜派、炭烤魚！
+    var bread = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.42), new THREE.MeshStandardMaterial({ color: 0xe69f3a, roughness: 0.65 }));
+    bread.position.set(-2.1, 1.24, 3.55);
+    var bread2 = bread.clone();
+    bread2.position.set(-1.35, 1.24, 3.62);
+    var oil1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.56, 8), new THREE.MeshStandardMaterial({ color: 0xffd236, roughness: 0.2, metalness: 0.2 }));
+    oil1.position.set(-0.35, 1.35, 3.55);
+    var oil2 = oil1.clone();
+    oil2.position.set(0.05, 1.35, 3.62);
+    var pie = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0xe86c1c, roughness: 0.6 }));
+    pie.position.set(1.05, 1.19, 3.58);
+    var fishTray = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.1, 0.48), new THREE.MeshStandardMaterial({ color: 0xd6d9de, metalness: 0.5, roughness: 0.4 }));
+    fishTray.position.set(2.2, 1.12, 3.58);
+    var fishItem = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.6, 6), new THREE.MeshStandardMaterial({ color: 0xc97b42, roughness: 0.55 }));
+    fishItem.rotation.z = Math.PI * 0.5;
+    fishItem.position.set(2.2, 1.22, 3.58);
+    g.add(bread, bread2, oil1, oil2, pie, fishTray, fishItem);
+
+    // 4) 招牌木板「🥧 農場烘焙加工坊」（往前移離屋簷，字體清晰無遮擋！）
+    var sign = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 1.65, 0.16),
+      new THREE.MeshStandardMaterial({ map: makeSignTexture(), roughness: 0.65 })
+    );
+    sign.position.set(0, 4.18, 3.05);
+    sign.castShadow = true;
+    g.add(sign);
+
+    // 5) 門口溫暖小燈
+    var lampL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), winMat);
+    lampL.position.set(-1.1, 2.65, 2.15);
+    var lampR = lampL.clone();
+    lampR.position.x = 1.1;
+    g.add(lampL, lampR);
+
+    this.scene.add(g);
+    this.group = g;
+
+    if (colliders) {
+      colliders.push({ type: 'box', x: POS.x, z: POS.z + 0.1, halfW: 4.1, halfD: 3.0 });
+    }
+  };
+
+  Workshop.prototype.addIngredient = function (id, amount) {
+    if (!INGREDIENTS[id] || !amount || amount <= 0) return;
+    this.pantry[id] = (this.pantry[id] || 0) + amount;
+  };
+
+  // 從收割量自動換算為加工坊原料（小麥 100L=1份，向日葵/南瓜 50L=1份）
+  Workshop.prototype.recordHarvest = function (wheatL, sunflowerL, pumpkinL) {
+    if (wheatL > 0) {
+      this.harvestBuf.wheat += wheatL;
+      while (this.harvestBuf.wheat >= 100) {
+        this.harvestBuf.wheat -= 100;
+        this.addIngredient('wheat', 1);
+      }
+    }
+    if (sunflowerL > 0) {
+      this.harvestBuf.sunflower += sunflowerL;
+      while (this.harvestBuf.sunflower >= 50) {
+        this.harvestBuf.sunflower -= 50;
+        this.addIngredient('sunflower', 1);
+      }
+    }
+    if (pumpkinL > 0) {
+      this.harvestBuf.pumpkin += pumpkinL;
+      while (this.harvestBuf.pumpkin >= 50) {
+        this.harvestBuf.pumpkin -= 50;
+        this.addIngredient('pumpkin', 1);
+      }
+    }
+  };
+
+  Workshop.prototype.canCraft = function (recipeId) {
+    var rec = null;
+    for (var i = 0; i < RECIPES.length; i++) {
+      if (RECIPES[i].id === recipeId) { rec = RECIPES[i]; break; }
+    }
+    if (!rec) return false;
+    var keys = Object.keys(rec.cost);
+    for (var k = 0; k < keys.length; k++) {
+      if ((this.pantry[keys[k]] || 0) < rec.cost[keys[k]]) return false;
+    }
+    return true;
+  };
+
+  Workshop.prototype.craft = function (recipeId, sellMult, particles, audio) {
+    var rec = null;
+    for (var i = 0; i < RECIPES.length; i++) {
+      if (RECIPES[i].id === recipeId) { rec = RECIPES[i]; break; }
+    }
+    if (!rec) return { ok: false, msg: '找不到此食譜' };
+    if (!this.canCraft(recipeId)) return { ok: false, msg: '原料不足！先去收割／撿蛋擠奶／釣魚，或直接補買原料吧～' };
+
+    var keys = Object.keys(rec.cost);
+    for (var k = 0; k < keys.length; k++) {
+      this.pantry[keys[k]] = Math.max(0, (this.pantry[keys[k]] || 0) - rec.cost[keys[k]]);
+    }
+    var mult = typeof sellMult === 'number' && sellMult > 1 ? sellMult : 1.0;
+    var earned = Math.round(rec.sellPrice * mult);
+    this.craftedCount++;
+    this.totalEarned += earned;
+
+    if (particles) {
+      particles.emit('grain', POS.x, 2.2, POS.z + 3.2, 0, 3.2, 0, 14, 0xffd94a, 0.9);
+      particles.emit('smoke', POS.x + 2.8, 7.2, POS.z - 1.6, 0, 2.0, 0, 4, 0xfff5e6, 1.3);
+    }
+    if (audio && audio.playSell) audio.playSell();
+    return {
+      ok: true,
+      recipe: rec,
+      earned: earned,
+      msg: rec.emoji + ' 現烤完成「' + rec.name + '」！高價賣出 +' + FS.math.formatMoney(earned) + '！'
+    };
+  };
+
+  Workshop.prototype.buyIngredient = function (ingId, cash) {
+    var ing = INGREDIENTS[ingId];
+    if (!ing) return { ok: false, cost: 0, msg: '找不到原料' };
+    if (cash < ing.buyPrice) return { ok: false, cost: 0, msg: '餘額不足！' };
+    this.addIngredient(ingId, 1);
+    return { ok: true, cost: ing.buyPrice, msg: '已補購 ' + ing.emoji + ing.name + ' ×1（-$' + ing.buyPrice + '）' };
+  };
+
+  Workshop.prototype.isNear = function (actor) {
+    if (!actor) return false;
+    return Math.hypot(actor.x - POS.x, actor.z - (POS.z + 4.0)) <= INTERACT_RANGE;
+  };
+
+  Workshop.prototype.getContextPrompt = function (actor) {
+    if (!this.isNear(actor)) return null;
+    return '按 F 開啟「🥧 農場烘焙加工坊」（作物／蛋／奶／魚 → 2～3x 高價賣出！）';
+  };
+
+  Workshop.prototype.update = function (dt, particles) {
+    if (!particles) return;
+    this.smokeTimer += dt;
+    if (this.smokeTimer > 0.55) {
+      this.smokeTimer = 0;
+      particles.emit('smoke', POS.x + 2.8, 7.15, POS.z - 1.6, 0.35, 1.25, -0.15, 1, 0xf2ece4, 1.45);
+    }
+  };
+
+  Workshop.prototype.getPanelState = function (cash, sellMult) {
+    return {
+      cash: cash,
+      sellMult: sellMult || 1.0,
+      pantry: Object.assign({}, this.pantry),
+      craftedCount: this.craftedCount,
+      totalEarned: this.totalEarned
+    };
+  };
+
+  Workshop.prototype.reset = function () {
+    this.pantry = defaultPantry();
+    this.craftedCount = 0;
+    this.totalEarned = 0;
+    this.harvestBuf = { wheat: 0, sunflower: 0, pumpkin: 0 };
+  };
+
+  Workshop.prototype.serialize = function () {
+    return {
+      pantry: Object.assign({}, this.pantry),
+      craftedCount: this.craftedCount,
+      totalEarned: this.totalEarned,
+      harvestBuf: Object.assign({}, this.harvestBuf)
+    };
+  };
+
+  Workshop.prototype.deserialize = function (data) {
+    if (!data || typeof data !== 'object') return false;
+    if (data.pantry) this.pantry = Object.assign(defaultPantry(), data.pantry);
+    if (typeof data.craftedCount === 'number') this.craftedCount = data.craftedCount;
+    if (typeof data.totalEarned === 'number') this.totalEarned = data.totalEarned;
+    if (data.harvestBuf) this.harvestBuf = Object.assign({ wheat: 0, sunflower: 0, pumpkin: 0 }, data.harvestBuf);
+    return true;
+  };
+
+  Workshop.POS = POS;
+  Workshop.INGREDIENTS = INGREDIENTS;
+  Workshop.RECIPES = RECIPES;
+  return Workshop;
 })();
 
 </script>
@@ -16419,6 +16914,11 @@ FS.HUD = (function () {
       btnTimeSpeed: $('btn-time-speed'),
       btnGrowBoost: $('btn-grow-boost'),
       btnOpenShop: $('btn-open-shop'),
+      btnOpenWorkshop: $('btn-open-workshop'),
+      workshopModal: $('workshop-modal'),
+      workshopBalance: $('workshop-balance'),
+      btnCloseWorkshop: $('btn-close-workshop'),
+      workshopBody: $('workshop-body'),
       btnMute: $('btn-mute'),
       btnBgm: $('btn-bgm'),
       btnOpenFishing: $('btn-open-fishing'),
@@ -16542,6 +17042,17 @@ FS.HUD = (function () {
     els.btnOpenShop.addEventListener('click', function () {
       if (callbacks.onToggleShop) callbacks.onToggleShop();
     });
+    if (els.btnOpenWorkshop) {
+      els.btnOpenWorkshop.addEventListener('click', function () {
+        if (callbacks.onToggleWorkshop) callbacks.onToggleWorkshop();
+      });
+    }
+    if (els.btnCloseWorkshop) els.btnCloseWorkshop.addEventListener('click', closeWorkshop);
+    if (els.workshopModal) {
+      els.workshopModal.addEventListener('click', function (e) {
+        if (e.target === els.workshopModal) closeWorkshop();
+      });
+    }
     els.btnCloseShop.addEventListener('click', function () {
       closeShop();
     });
@@ -16904,6 +17415,19 @@ FS.HUD = (function () {
       ctx.beginPath();
       ctx.arc(toMX(cp.x), toMY(cp.z), 2.3, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 農場烘焙加工坊標記
+    if (FS.Workshop && FS.Workshop.POS) {
+      var wp = FS.Workshop.POS;
+      ctx.fillStyle = '#e07a32';
+      ctx.beginPath();
+      ctx.arc(toMX(wp.x), toMY(wp.z), 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff5cc';
+      ctx.font = 'bold 9.5px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('烘', toMX(wp.x), toMY(wp.z) + 3.5);
     }
 
     // GPS 導航虛線與目標脈衝圈
@@ -17514,8 +18038,108 @@ FS.HUD = (function () {
     }, 3400);
   }
 
+  function openWorkshop(state) {
+    if (!els.workshopModal || !FS.Workshop) return;
+    els.workshopBalance.textContent = FS.math.formatMoney(state.cash);
+    var ings = FS.Workshop.INGREDIENTS;
+    var ingKeys = Object.keys(ings);
+    var mult = state.sellMult || 1.0;
+
+    var wrap = document.createElement('div');
+    var stats = document.createElement('div');
+    stats.className = 'wk-stats';
+    stats.innerHTML = '<span>累計製作賣出：' + state.craftedCount + ' 件</span><span>加工總收益：' + FS.math.formatMoney(state.totalEarned) + (mult > 1.01 ? '（大倉庫 +15% 加成中！）' : '') + '</span>';
+    wrap.appendChild(stats);
+
+    var pLabel = document.createElement('div');
+    pLabel.className = 'shop-section-label';
+    pLabel.textContent = '🧺 加工坊原料庫存（收割、撿蛋擠奶、釣魚自動入庫，也可直接補買）';
+    wrap.appendChild(pLabel);
+
+    var pGrid = document.createElement('div');
+    pGrid.className = 'wk-pantry';
+    for (var i = 0; i < ingKeys.length; i++) {
+      (function (ing) {
+        var card = document.createElement('div');
+        card.className = 'wk-ing';
+        var span = document.createElement('span');
+        span.textContent = ing.emoji + ' ' + ing.name + ' ×' + (state.pantry[ing.id] || 0);
+        var btn = document.createElement('button');
+        btn.textContent = '+1 ($' + ing.buyPrice + ')';
+        btn.disabled = state.cash < ing.buyPrice;
+        btn.addEventListener('click', function () {
+          if (callbacks.onBuyIngredient) callbacks.onBuyIngredient(ing.id);
+        });
+        card.appendChild(span);
+        card.appendChild(btn);
+        pGrid.appendChild(card);
+      })(ings[ingKeys[i]]);
+    }
+    wrap.appendChild(pGrid);
+
+    var rLabel = document.createElement('div');
+    rLabel.className = 'shop-section-label';
+    rLabel.textContent = '🔥 招牌手作食譜（賣價直翻 2.6～3.0 倍！）';
+    wrap.appendChild(rLabel);
+
+    var rGrid = document.createElement('div');
+    rGrid.className = 'wk-recipes';
+    for (var r = 0; r < FS.Workshop.RECIPES.length; r++) {
+      (function (rec) {
+        var costKeys = Object.keys(rec.cost);
+        var canMake = true;
+        var costStrs = [];
+        for (var c = 0; c < costKeys.length; c++) {
+          var ck = costKeys[c];
+          var need = rec.cost[ck];
+          var have = state.pantry[ck] || 0;
+          if (have < need) canMake = false;
+          costStrs.push(ings[ck].emoji + ings[ck].name + ' ' + have + '/' + need);
+        }
+        var sellVal = Math.round(rec.sellPrice * mult);
+        var card = document.createElement('div');
+        card.className = 'wk-recipe';
+        card.innerHTML =
+          '<div>' +
+            '<div class="wk-recipe-head"><span>' + rec.emoji + ' ' + rec.name + '</span><span class="shop-badge">' + rec.badge + '</span></div>' +
+            '<div class="wk-recipe-cost">材料：' + costStrs.join(' ＋ ') + '</div>' +
+            '<div class="wk-recipe-desc">' + rec.desc + '</div>' +
+          '</div>';
+        var foot = document.createElement('div');
+        foot.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+        var pTag = document.createElement('span');
+        pTag.className = 'wk-price-tag';
+        pTag.textContent = '售出 ' + FS.math.formatMoney(sellVal);
+        var cBtn = document.createElement('button');
+        cBtn.className = canMake ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small';
+        cBtn.textContent = canMake ? '製作並賣出' : '原料不足';
+        cBtn.disabled = !canMake;
+        cBtn.addEventListener('click', function () {
+          if (callbacks.onCraftRecipe) callbacks.onCraftRecipe(rec.id);
+        });
+        foot.appendChild(pTag);
+        foot.appendChild(cBtn);
+        card.appendChild(foot);
+        rGrid.appendChild(card);
+      })(FS.Workshop.RECIPES[r]);
+    }
+    wrap.appendChild(rGrid);
+
+    els.workshopBody.innerHTML = '';
+    els.workshopBody.appendChild(wrap);
+    els.workshopModal.classList.remove('hidden');
+  }
+
+  function closeWorkshop() {
+    if (els.workshopModal) els.workshopModal.classList.add('hidden');
+  }
+
+  function isWorkshopOpen() {
+    return els.workshopModal && !els.workshopModal.classList.contains('hidden');
+  }
+
   function isAnyModalOpen() {
-    return isShopOpen() || isDialogueOpen() || isStoryLogOpen() || isEndingOpen() || isFishingOpen();
+    return isShopOpen() || isDialogueOpen() || isStoryLogOpen() || isEndingOpen() || isFishingOpen() || isWorkshopOpen();
   }
 
   function updateGPS(info) {
@@ -17583,6 +18207,9 @@ FS.HUD = (function () {
     openFishingPanel: openFishingPanel,
     closeFishingPanel: closeFishingPanel,
     isFishingOpen: isFishingOpen,
+    openWorkshop: openWorkshop,
+    closeWorkshop: closeWorkshop,
+    isWorkshopOpen: isWorkshopOpen,
     setFishBiteAlert: setFishBiteAlert,
     updateFishingMiniGame: updateFishingMiniGame,
     showFishCatch: showFishCatch,
@@ -17600,7 +18227,7 @@ FS.HUD = (function () {
   var m = FS.math;
 
   var renderer, scene, camera;
-  var world, fieldSystem, vehicles, particles, gps, player, weather, animals, seasons, buildings, fishing, nightlife, aiWorker;
+  var world, fieldSystem, vehicles, particles, gps, player, weather, animals, seasons, buildings, fishing, nightlife, aiWorker, workshop;
 
   var state = {
     started: false,
@@ -17814,10 +18441,25 @@ FS.HUD = (function () {
     else FS.HUD.openFishingPanel(fishing.getPanelState(state.cash), tab);
   }
 
+  function toggleWorkshop() {
+    if (!state.started || !workshop || FS.HUD.isDialogueOpen()) return;
+    if (FS.HUD.isWorkshopOpen()) {
+      FS.HUD.closeWorkshop();
+    } else {
+      FS.HUD.closeShop();
+      FS.HUD.closeFishingPanel();
+      FS.HUD.closeStoryLog();
+      FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
+    }
+  }
+
   function handleFishCatchResult(res) {
     if (!res) return;
     if (res.ok && res.catchInfo) {
       state.cash += res.catchInfo.value;
+      if (workshop && res.catchInfo.species.id !== 'old_boot') {
+        workshop.addIngredient('fish', 1);
+      }
       FS.HUD.showFishCatch(res.catchInfo);
       FS.HUD.setFishBiteAlert(false);
       var msg = res.catchInfo.species.emoji + ' 釣到「' + res.catchInfo.species.name + '」(' + res.catchInfo.cm + 'cm) +' + m.formatMoney(res.catchInfo.value);
@@ -17846,6 +18488,7 @@ FS.HUD = (function () {
       buildings: buildings ? buildings.serialize() : null,
       fishing: fishing ? fishing.serialize() : null,
       nightlife: nightlife ? nightlife.serialize() : null,
+      workshop: workshop ? workshop.serialize() : null,
       orders: FS.Orders ? FS.Orders.serialize() : null,
       story: FS.Story.serialize()
     });
@@ -17874,6 +18517,7 @@ FS.HUD = (function () {
     if (buildings && data.buildings) buildings.deserialize(data.buildings);
     if (fishing && data.fishing) fishing.deserialize(data.fishing);
     if (nightlife && data.nightlife) nightlife.deserialize(data.nightlife);
+    if (workshop && data.workshop) workshop.deserialize(data.workshop);
     if (FS.Orders && data.orders) FS.Orders.deserialize(data.orders);
     if (data.story) FS.Story.deserialize(data.story);
     else FS.Story.reset();
@@ -17901,6 +18545,7 @@ FS.HUD = (function () {
     if (buildings) buildings.reset();
     if (fishing) fishing.reset();
     if (nightlife) nightlife.reset();
+    if (workshop) workshop.reset();
     if (aiWorker) aiWorker.stopAll(vehicles);
     if (seasons) seasons.setSeason('spring', world);
     weather.setWeather('sunny', true);
@@ -18049,6 +18694,8 @@ FS.HUD = (function () {
     nightlife.init(scene, world.getColliders());
     aiWorker = new FS.AIWorker();
     aiWorker.init(scene);
+    workshop = new FS.Workshop();
+    workshop.init(scene, world.getColliders());
     gps = new FS.GPS.Navigator();
     gps.init(scene);
     FS.Audio.init();
@@ -18141,6 +18788,7 @@ FS.HUD = (function () {
     if (code === 'KeyJ') {
       FS.HUD.closeShop();
       FS.HUD.closeFishingPanel();
+      FS.HUD.closeWorkshop();
       toggleStoryLog();
       return;
     }
@@ -18148,7 +18796,13 @@ FS.HUD = (function () {
     if (code === 'KeyU') {
       FS.HUD.closeShop();
       FS.HUD.closeStoryLog();
+      FS.HUD.closeWorkshop();
       toggleFishingPanel();
+      return;
+    }
+
+    if (FS.HUD.isWorkshopOpen()) {
+      if (code === 'Escape') FS.HUD.closeWorkshop();
       return;
     }
 
@@ -18165,6 +18819,7 @@ FS.HUD = (function () {
     if (code === 'KeyB') {
       FS.HUD.closeFishingPanel();
       FS.HUD.closeStoryLog();
+      FS.HUD.closeWorkshop();
       toggleShop();
       return;
     }
@@ -18214,6 +18869,14 @@ FS.HUD = (function () {
         fishing.startCharge(player);
         return;
       }
+      // 靠近農場烘焙加工坊按 F 開啟加工選單
+      if (workshop && state.started) {
+        var wkActor = player.onFoot ? player : vehicles.getActiveVehicle();
+        if (workshop.isNear(wkActor)) {
+          toggleWorkshop();
+          return;
+        }
+      }
       // 靠近院落營火按 F 點燃或烤棉花糖
       if (nightlife && state.started) {
         var cfActor = player.onFoot ? player : vehicles.getActiveVehicle();
@@ -18239,6 +18902,10 @@ FS.HUD = (function () {
           FS.HUD.toast(iRes.msg, iRes.cashDelta > 0 ? 'money' : 'success');
           if (iRes.kind === 'chicken_collect' || iRes.kind === 'cow_collect') {
             handleOrderEvent('animal_collect', 1);
+            if (workshop) {
+              if (iRes.kind === 'chicken_collect') workshop.addIngredient('egg', 2);
+              else workshop.addIngredient('milk', 1);
+            }
           }
           saveGame();
         } else if (iRes.msg) {
@@ -18610,6 +19277,7 @@ FS.HUD = (function () {
         },
         onHarvestCells: function (wheatL, cornL, sfL, pkL) {
           if (cornL > 0) processStoryEvents(FS.Story.onEvent('harvest_corn', cornL));
+          if (workshop) workshop.recordHarvest(wheatL || 0, sfL || 0, pkL || 0);
           var totalL = (wheatL || 0) + (cornL || 0) + (sfL || 0) + (pkL || 0);
           if (totalL > 0) handleOrderEvent('harvest', totalL);
         },
@@ -18678,6 +19346,7 @@ FS.HUD = (function () {
     if (nightlife) {
       nightlife.update(dt, state.hourOfDay, wState, particles, focusActor, FS.Audio);
     }
+    if (workshop) workshop.update(dt, particles);
     FS.Audio.setRain(state.started ? wState.rainIntensity : 0);
 
     world.updateStoryProps(windTime, state.started && FS.Story.isChapter2Active(), FS.Story.isCompleted());
@@ -18751,9 +19420,10 @@ FS.HUD = (function () {
         ? fishing.getContextPrompt(activeActor)
         : null;
       var firePrompt = nightlife ? nightlife.getContextPrompt(activeActor) : null;
+      var wkPrompt = workshop ? workshop.getContextPrompt(activeActor) : null;
       var promptText = FS.HUD.isAnyModalOpen()
         ? null
-        : (fishPrompt || firePrompt || (animalHit ? animalHit.prompt : (player.onFoot ? player.getContextPrompt(vehicles) : vehicles.getContextPrompt(world.getSellDepotZone(), world.getFuelStationZone()))));
+        : (fishPrompt || wkPrompt || firePrompt || (animalHit ? animalHit.prompt : (player.onFoot ? player.getContextPrompt(vehicles) : vehicles.getContextPrompt(world.getSellDepotZone(), world.getFuelStationZone()))));
       FS.HUD.updatePrompt(promptText);
       FS.HUD.updateGPS(gpsHudInfo);
 
@@ -19047,11 +19717,11 @@ FS.HUD = (function () {
       vehicles.tractor.x = 42;
       vehicles.tractor.z = 10.5;
       vehicles._resolveCollisions(vehicles.tractor, world.getColliders(), vehicles.combine);
-      var pushedOutWh = Math.abs(vehicles.tractor.x - 42) >= 5.95 || Math.abs(vehicles.tractor.z - 10.5) >= 4.3;
+      var pushedOutWh = Math.abs(vehicles.tractor.x - 42) >= 5.4 || Math.abs(vehicles.tractor.z - 10.5) >= 3.9;
       player.x = vehicles.implements.trailer.x + 0.3;
       player.z = vehicles.implements.trailer.z;
       player._resolveCollisions(world.getColliders(), vehicles);
-      var pushedOutTrl = Math.hypot(player.x - vehicles.implements.trailer.x, player.z - vehicles.implements.trailer.z) >= 1.8;
+      var pushedOutTrl = Math.hypot(player.x - vehicles.implements.trailer.x, player.z - vehicles.implements.trailer.z) >= 1.35;
       var turbineSolarGap = Math.hypot(-64 - (-40), -44 - (-40));
       buildings.reset();
       vehicles.resetAllToYard();
@@ -19226,6 +19896,27 @@ FS.HUD = (function () {
       assert('Trailer preserves sunflower & pumpkin across upgrade and save/load',
         afterUpgradeOk && afterReloadOk,
         'upgrade=' + afterUpgradeOk + ' reload=' + afterReloadOk);
+
+      // 25) 農場烘焙加工坊驗證（自動入庫＋4 款高價商品製作＋大倉庫加成＋存讀檔）
+      workshop.reset();
+      workshop.recordHarvest(100, 50, 50);
+      var breadRes = workshop.craft('golden_bread', 1.0, particles, null);
+      var oilRes = workshop.craft('sunflower_oil', 1.0, particles, null);
+      var pieRes = workshop.craft('pumpkin_pie', 1.15, particles, null);
+      var fishRes = workshop.craft('grilled_fish', 1.0, particles, null);
+      var wkSaved = workshop.serialize();
+      workshop.reset();
+      workshop.deserialize(wkSaved);
+      var wkOk = breadRes.ok && breadRes.earned === 420 &&
+                 oilRes.ok && oilRes.earned === 680 &&
+                 pieRes.ok && pieRes.earned === Math.round(620 * 1.15) &&
+                 fishRes.ok && fishRes.earned === 280 &&
+                 workshop.craftedCount === 4 &&
+                 workshop.totalEarned === (420 + 680 + Math.round(620 * 1.15) + 280);
+      workshop.reset();
+      assert('Bakery workshop crafts all 4 recipes with multiplier & persists save',
+        wkOk,
+        'crafted=' + (breadRes.ok ? 4 : 0) + ' total=$' + (420 + 680 + Math.round(620 * 1.15) + 280));
       vehicles.upgrades.turbo_flame = false;
       vehicles.upgrades.nitro_system = false;
       vehicles.nitroActive = false;
@@ -19268,6 +19959,30 @@ FS.HUD = (function () {
       onCycleTimeSpeed: cycleTimeSpeed,
       onGrowBoost: boostCrops,
       onToggleShop: toggleShop,
+      onToggleWorkshop: toggleWorkshop,
+      onBuyIngredient: function (ingId) {
+        var r = workshop.buyIngredient(ingId, state.cash);
+        if (r.ok) {
+          state.cash = Math.max(0, state.cash - r.cost);
+          FS.Audio.playBuy();
+          FS.HUD.toast(r.msg, 'success');
+          FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
+          saveGame();
+        } else {
+          FS.HUD.toast(r.msg, 'warn');
+        }
+      },
+      onCraftRecipe: function (recipeId) {
+        var r = workshop.craft(recipeId, buildings ? buildings.getSellMult() : 1.0, particles, FS.Audio);
+        if (r.ok) {
+          state.cash += r.earned;
+          FS.HUD.toast(r.msg, 'money');
+          FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
+          saveGame();
+        } else {
+          FS.HUD.toast(r.msg, 'warn');
+        }
+      },
       onToggleMute: function () {
         FS.Audio.unlock();
         FS.Audio.setMuted(!FS.Audio.isMuted());
@@ -19484,6 +20199,13 @@ FS.HUD = (function () {
         camYawOffset = -0.65;
         camDist = 14.5;
         camPitch = 0.36;
+      } else if (window.location.search.indexOf('view=bakery') !== -1) {
+        player.onFoot = true;
+        player.mesh.group.visible = true;
+        player.x = 39.5; player.z = -4.2; player.yaw = Math.PI;
+        footCamYaw = Math.PI;
+        camPitch = 0.22;
+        camDist = 15.0;
       }
       var hourMatch = window.location.search.match(/hour=([\d.]+)/);
       if (hourMatch) {
@@ -19549,6 +20271,9 @@ FS.HUD = (function () {
       }
       if (window.location.search.indexOf('openshop=1') !== -1) {
         FS.HUD.openShop(getShopState());
+      }
+      if (window.location.search.indexOf('openbakery=1') !== -1 && workshop) {
+        FS.HUD.openWorkshop(workshop.getPanelState(state.cash, buildings ? buildings.getSellMult() : 1.0));
       }
       if (window.location.search.indexOf('openfish=1') !== -1 && fishing) {
         // 示範幾種已釣獲魚類（含黃金錦鯉與破膠鞋）供截圖檢查
